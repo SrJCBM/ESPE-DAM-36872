@@ -1,0 +1,36 @@
+<resources>
+    <color name="paper">#F6F7EF</color>
+    <color name="ink">#142F25</color>
+    <color name="muted">#425B50</color>
+    <color name="forest">#174935</color>
+    <color name="lime">#DEFF9D</color>
+    <color name="line">#CDD9CD</color>
+
+    <style name="Theme.RutaCampus" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+
+        <item name="colorPrimary">@color/forest</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">@color/lime</item>
+        <item name="colorOnSecondaryContainer">@color/ink</item>
+        <item name="colorSurface">@color/paper</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+    </style>
+    <style name="Text.Ruta.Label" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:letterSpacing">0.09</item>
+    </style>
+    <style name="Text.Ruta.Body" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">@color/muted</item>
+    </style>
+    <style name="Text.Ruta.Title" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="Text.Ruta.Row" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textColor">@color/ink</item>
+    </style>
+</resources>

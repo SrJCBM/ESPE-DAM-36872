@@ -1,0 +1,31 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="18dp">
+        <TextView style="@style/Text.Ruta.Title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/map_title" />
+        <TextView android:id="@+id/map_status" style="@style/Text.Ruta.Body"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:accessibilityLiveRegion="polite" />
+        <ec.espe.rutacampus.view.CampusMapView android:id="@+id/campus_map"
+            android:layout_width="match_parent" android:layout_height="@dimen/route_map_height" android:layout_marginTop="10dp"
+            android:background="@drawable/bg_panel" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/bg_panel"
+            android:layout_marginTop="10dp" android:padding="14dp">
+            <TextView style="@style/Text.Ruta.Label" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/map_destination" />
+            <TextView android:id="@+id/destination" style="@style/Text.Ruta.Row"
+                android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <TextView android:id="@+id/distance" style="@style/Text.Ruta.Body"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" />
+            <TextView android:id="@+id/position" style="@style/Text.Ruta.Body"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/route_action"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/location_action"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,9 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="9dp"
+    android:orientation="vertical" android:padding="13dp" android:background="@drawable/bg_panel"
+    android:foreground="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
+    <TextView android:id="@+id/place_name" style="@style/Text.Ruta.Row"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <TextView android:id="@+id/place_detail" style="@style/Text.Ruta.Body"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" />
+</LinearLayout>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">RutaCampus</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_map">Mapa</string>
+    <string name="nav_places">Lugares</string>
+    <string name="home_campus">ESPE / MATRIZ SANGOLQUÍ</string>
+    <string name="home_summary">Rutas a pie por los senderos del campus.</string>
+    <string name="home_map_description">Plano de senderos de la ESPE Matriz</string>
+    <string name="home_places">Elegir destino</string>
+    <string name="home_gps">El plano funciona sin conexión. Para navegar, activa la ubicación precisa y espera señal GPS al aire libre.</string>
+    <string name="map_title">Mapa del campus</string>
+    <string name="map_destination">DESTINO</string>
+    <string name="map_zero_distance">Distancia restante: 0 m</string>
+    <string name="map_no_distance">Distancia: —</string>
+</resources>

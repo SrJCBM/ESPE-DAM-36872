@@ -1,0 +1,4 @@
+<resources>
+    <dimen name="home_map_height">225dp</dimen>
+    <dimen name="route_map_height">200dp</dimen>
+</resources>

@@ -1,0 +1,21 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="22dp">
+        <TextView style="@style/Text.Ruta.Label" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/home_campus" />
+        <TextView style="@style/Text.Ruta.Title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:textSize="38sp" android:text="@string/app_name" />
+        <TextView style="@style/Text.Ruta.Body" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="@string/home_summary" />
+        <ec.espe.rutacampus.view.CampusMapView android:id="@+id/home_map"
+            android:layout_width="match_parent" android:layout_height="@dimen/home_map_height" android:layout_marginTop="20dp"
+            android:background="@drawable/bg_panel"
+            android:contentDescription="@string/home_map_description" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/open_places"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+            android:text="@string/home_places" />
+        <TextView style="@style/Text.Ruta.Body" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:text="@string/home_gps" />
+    </LinearLayout>
+</ScrollView>

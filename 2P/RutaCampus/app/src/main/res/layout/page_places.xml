@@ -1,0 +1,12 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="22dp">
+        <TextView style="@style/Text.Ruta.Title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/nav_places" />
+        <TextView android:id="@+id/places_hint" style="@style/Text.Ruta.Body"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+        <LinearLayout android:id="@+id/place_list" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="14dp" />
+    </LinearLayout>
+</ScrollView>
