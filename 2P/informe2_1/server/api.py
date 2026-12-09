@@ -59,11 +59,12 @@ class ApiError(Exception):
 
 
 class Cafeteria(HTTPServer):
-    def __init__(self, address, database, send_push=None):
+    def __init__(self, address, database, send_push=None, *, users=None):
         super().__init__(address, Handler)
         self.database = database
         self.send_push = send_push
         self.sessions = {}
+        self.users = USERS if users is None else users
         with closing(sqlite3.connect(database)) as db, db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS orders (
@@ -117,7 +118,7 @@ class Handler(BaseHTTPRequestHandler):
             username, password = payload.get("username"), payload.get("password")
             if not isinstance(username, str) or not isinstance(password, str):
                 raise ApiError(400, "Se requiere usuario y contraseña.")
-            expected, role = USERS.get(username, ("", ""))
+            expected, role = self.server.users.get(username, ("", ""))
             if not role or not hmac.compare_digest(password.encode(), expected.encode()):
                 raise ApiError(401, "Usuario o contraseña incorrectos.")
             token = secrets.token_urlsafe(32)
@@ -210,6 +211,19 @@ class Handler(BaseHTTPRequestHandler):
     do_GET = do_POST = do_PUT = do_PATCH = respond
 
 
+def configured_users(*, require_passwords=False):
+    users = {}
+    for name, (default_password, role) in USERS.items():
+        key = f"CAFETERIA_{name.upper()}_PASSWORD"
+        password = os.environ.get(key)
+        if require_passwords and (
+            not password or len(password) < 12 or password == default_password
+        ):
+            raise ValueError(f"Configura {key} con una contraseña de al menos 12 caracteres.")
+        users[name] = (password or default_password, role)
+    return users
+
+
 def firebase_sender():
     import firebase_admin
     from firebase_admin import credentials, messaging
@@ -247,14 +261,22 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--db", type=Path, default=Path(__file__).with_name("cafeteria.sqlite3"))
     parser.add_argument("--fcm", action="store_true", help="activa FCM con las credenciales predeterminadas del servidor")
+    parser.add_argument(
+        "--require-demo-passwords", action="store_true",
+        help="exige contraseñas configuradas para los perfiles de la demostración",
+    )
     args = parser.parse_args()
+    try:
+        users = configured_users(require_passwords=args.require_demo_passwords)
+    except ValueError as error:
+        parser.error(str(error))
     try:
         sender = firebase_sender() if args.fcm or os.environ.get("GOOGLE_APPLICATION_CREDENTIALS") else None
     except ImportError:
         parser.error("Instala las dependencias de server/requirements.txt para activar Firebase.")
     except RuntimeError as error:
         parser.error(str(error))
-    with Cafeteria((args.host, args.port), args.db, sender) as server:
+    with Cafeteria((args.host, args.port), args.db, sender, users=users) as server:
         print(f"API en http://{args.host}:{server.server_port}. FCM {'activo' if sender else 'desactivado'}.", flush=True)
         try:
             server.serve_forever()

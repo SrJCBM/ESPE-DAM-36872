@@ -35,7 +35,10 @@ avanzar el estado de cada pedido.
 Estas cuentas pertenecen a la API REST de la práctica. El servidor devuelve un
 token Bearer para las solicitudes de la sesión. El token de registro de FCM
 identifica al dispositivo receptor e interviene únicamente en los avisos.
-Mantén el servidor con estas cuentas dentro de una red de pruebas del grupo.
+Las contraseñas de la tabla son para pruebas locales. Si la API queda
+accesible por Internet, define `CAFETERIA_CLIENTE_PASSWORD` y
+`CAFETERIA_COCINA_PASSWORD` con valores distintos de al menos 12 caracteres,
+y arranca la API con `--require-demo-passwords`.
 
 ## Arquitectura y fuentes para citar
 
