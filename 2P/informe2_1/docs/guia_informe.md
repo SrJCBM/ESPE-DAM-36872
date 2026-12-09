@@ -22,7 +22,8 @@ avanzar el estado de cada pedido.
    el pedido registrado y el menú de cambio de estado de cocina.
 4. **Generación de avisos.** Explicar cómo se registra el dispositivo y qué
    acciones generan los cuatro mensajes.
-5. **Pruebas y conclusiones.** Adjuntar capturas propias y distinguir entre
+5. **Despliegue remoto.** Documentar la URL pública de la API, el APK y cómo se configura Firebase en el servidor.
+6. **Pruebas y conclusiones.** Adjuntar capturas propias y distinguir entre
    envío aceptado por FCM y recepción observada en Android.
 
 ## Cuentas de demostración predeterminadas
@@ -32,7 +33,7 @@ avanzar el estado de cada pedido.
 | Cliente | `cliente` | `Cafe2026` | Consulta, compra y recibe avisos |
 | Cocina | `cocina` | `Cocina2026` | Consulta pedidos y actualiza el estado |
 
-Estas cuentas pertenecen a la API REST de la práctica. El servidor devuelve un
+Estas cuentas pertenecen a la API REST de la práctica en local. Para Render, usa las cuentas de la sección **Acceso privado a la demo remota** de la copia del grupo. El servidor devuelve un
 token Bearer para las solicitudes de la sesión. El token de registro de FCM
 identifica al dispositivo receptor e interviene únicamente en los avisos.
 Las contraseñas de la tabla son para pruebas locales. Si la API queda
@@ -100,6 +101,49 @@ en Android. El pedido conserva el estado guardado si el envío falla.
 Durante la implementación se comprobaron los cuatro avisos en un emulador
 Android 14. El aviso de entrega llegó en segundo plano y abrió la bandeja.
 Cada integrante puede repetir la secuencia para reunir sus propias capturas.
+
+## Despliegue remoto en Render
+
+La API de Cafetería ESPE quedó desplegada como servicio web Python en Render
+Free, desde la rama `main` del repositorio
+[ESPE-DAM-36872](https://github.com/SrJCBM/ESPE-DAM-36872).
+El APK de entrega se compiló con la URL HTTPS del servicio, de modo que un
+teléfono Android puede usarlo desde otra red sin conectar un cable USB.
+
+| Elemento | Valor |
+| --- | --- |
+| API remota | [cafeteria-espe-demo.onrender.com](https://cafeteria-espe-demo.onrender.com/health) |
+| Verificación del servicio | `GET /health` devuelve `{"ok":true,"fcm":true}` cuando la API y FCM están activos |
+| APK remoto | `build/entrega/Cafeteria ESPE.apk` |
+| Plan | Render Free con SQLite en el sistema de archivos de la instancia |
+| Autenticación de demo | Usuarios `cliente` y `cocina` con contraseñas independientes configuradas en Render |
+
+Render instala las dependencias y arranca el servidor con estos comandos:
+
+```bash
+pip install -r 2P/informe2_1/server/requirements.txt
+python 2P/informe2_1/server/api.py --host 0.0.0.0 --port "$PORT" --require-demo-passwords
+```
+
+La cuenta de servicio de Firebase se configuró como un **Secret File** de
+Render, `/etc/secrets/firebase-admin.json`.
+La variable `GOOGLE_APPLICATION_CREDENTIALS` apunta a esa ruta.
+El APK solo necesita los identificadores Android que Gradle incorpora a la
+compilación. Cada integrante recibe el APK y las cuentas de la demo por
+privado. La clave de Firebase permanece en el servidor.
+
+### Resultado de la prueba remota
+
+Desde Android 14 se inició sesión con el APK remoto, se vinculó el dispositivo
+y se registró un pedido por HTTPS. El emulador recibió **Registrado**,
+**En preparación** y **Listo** en **Avisos**. **Entregado** llegó con la app en
+segundo plano y, al tocar la notificación de Android, se abrió **Avisos**.
+
+Para la exposición, abre primero el [estado de la API](https://cafeteria-espe-demo.onrender.com/health)
+y espera la respuesta con FCM activo. Render Free puede detener el servicio
+por inactividad y borrar el SQLite local al reiniciar la instancia. Crea
+el pedido durante la demo y usa dos instancias para mostrar cliente y cocina.
+[Límites de Render Free](https://render.com/docs/free)
 
 ## Compartir el APK con Firebase
 

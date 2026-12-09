@@ -52,3 +52,4 @@ app.*.map.json
 /server/*.sqlite3*
 /server/__pycache__/
 /server/.venv/
+/docs/Informe 2.1 - Cafeteria ESPE (privado).md
