@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Control de inventario</string>
+    <string name="product_name">Cuaderno A5</string>
+    <string name="initial_quantity">0</string>
+    <string name="available">Unidades disponibles</string>
+    <string name="minus_one">−1</string>
+    <string name="plus_one">+1</string>
+    <string name="remove_unit">Retirar una unidad</string>
+    <string name="add_unit">Agregar una unidad</string>
+    <string name="pin_widget">Añadir widget</string>
+    <string name="widget_manual">También puedes mantener pulsada la pantalla de inicio, abrir Widgets y elegir Control de inventario.</string>
+</resources>
