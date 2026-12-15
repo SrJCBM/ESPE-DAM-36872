@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mundo · Clima y hora</string>
+    <string name="no_weather">Clima sin consultar</string>
+    <string name="pin_help">Mantén pulsada la pantalla de inicio, selecciona Widgets y busca Mundo · Clima y hora.</string>
+    <string name="loading">Consultando el clima…</string>
+    <string name="cached_notice">Se muestran los últimos datos guardados.</string>
+    <string name="tap_refresh">Pulsa Actualizar para consultar el clima.</string>
+    <string name="updated">Última consulta: %1$s</string>
+    <string name="country_label">País</string>
+    <string name="city_label">Ciudad</string>
+    <string name="local_time_label">Hora local</string>
+    <string name="zone_label">Zona horaria</string>
+    <string name="refresh">Actualizar</string>
+    <string name="pin_widget">Añadir widget al inicio</string>
+    <string name="open_app">Abrir app</string>
+    <string name="widget_description">País, ciudad, temperatura, clima y reloj local con actualización manual.</string>
+    <string name="mundo">Mundo</string>
+    <string name="climate_time">Clima y hora local</string>
+    <string name="refresh_weather">Actualizar clima</string>
+    <string name="refreshing_weather">Actualizando…</string>
+    <string name="feels_like_label">Sensación</string>
+    <string name="humidity_label">Humedad</string>
+    <string name="wind_label">Viento</string>
+    <string name="retry">Reintentar</string>
+    <string name="pin_dialog_title">Añadir widget al inicio</string>
+    <string name="pin_dialog_ok">Entendido</string>
+    <string name="temperature_placeholder">— °C</string>
+    <string name="widget_updated_placeholder">Sin consultar</string>
+    <string name="widget_updated">Act. %1$s</string>
+    <string name="source_short">Clima: Open-Meteo · Hora del dispositivo y zona local</string>
+    <string name="value_placeholder">—</string>
+    <string name="widget_feels_like">%1$s</string>
+    <string name="widget_humidity">%1$s</string>
+    <string name="widget_wind">%1$s</string>
+    <string name="widget_offline_cached">Sin red · caché</string>
+    <string name="widget_offline">Sin conexión</string>
+    <string name="widget_error_cached">Error · caché</string>
+    <string name="widget_error">Sin actualizar</string>
+    <string name="widget_loading">Actualizando…</string>
+</resources>

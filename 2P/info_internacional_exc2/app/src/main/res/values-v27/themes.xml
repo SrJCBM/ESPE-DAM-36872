@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Info_internacional_exc2" parent="Base.Theme.Info_internacional_exc2">
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

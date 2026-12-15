@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="page">#F3F6FA</color>
+    <color name="ink">#152B43</color>
+    <color name="muted">#52667B</color>
+    <color name="accent">#176B68</color>
+</resources>
