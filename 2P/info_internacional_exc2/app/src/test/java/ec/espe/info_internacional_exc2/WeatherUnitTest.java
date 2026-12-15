@@ -25,15 +25,21 @@ public class WeatherUnitTest {
         assertEquals(R.drawable.weather_storm, WeatherIcons.forWeather(new WeatherData(18, 95, "UTC", 0, true)));
     }
 
-    @Test public void catalogHasUniqueCitiesAndValidZones() {
-        Set<String> keys = new HashSet<>();
-        Set<String> zones = new HashSet<>(Arrays.asList(TimeZone.getAvailableIDs()));
-        for (City city : City.ALL) {
-            assertTrue("Ciudad duplicada: " + city.key(), keys.add(city.key()));
-            assertTrue(city.latitude >= -90 && city.latitude <= 90);
-            assertTrue(city.longitude >= -180 && city.longitude <= 180);
-            assertTrue("Zona inválida: " + city.zone, zones.contains(city.zone));
+    @Test public void countriesComeFromIsoAndCanFindBrazil() {
+        Set<String> codes = new HashSet<>();
+        for (Country country : Country.all()) {
+            assertTrue(codes.add(country.code));
+            assertFalse(country.name.isEmpty());
         }
+        assertTrue(Country.all().size() > 200);
+        assertEquals("Brasil", Country.byCode("BR").name);
+        assertEquals("mexico", SearchText.normalize("México"));
+    }
+    @Test public void differentCitiesWithSameNameKeepDifferentCacheKeys() {
+        City first = new City(123, "BR", "Santa Maria", "Rio Grande do Sul", -29.68, -53.8, "America/Sao_Paulo");
+        City second = new City(456, "BR", "Santa Maria", "Pará", -1.35, -47.57, "America/Belem");
+        assertNotEquals(first.key(), second.key());
+        assertTrue(first.toString().contains("Rio Grande do Sul"));
     }
     @Test public void allDocumentedWmoCodesHaveSpanishDescriptions() {
         int[] codes = {0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,97,99};

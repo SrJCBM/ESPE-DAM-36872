@@ -28,12 +28,29 @@ public final class WeatherRepository {
     }
 
     public City selected() {
-        String key = preferences.getString("selected", City.ALL[0].key());
-        for (City city : City.ALL) if (city.key().equals(key)) return city;
-        return City.ALL[0];
+        String stored = preferences.getString("selected_city", null);
+        if (stored != null) {
+            try { return City.fromJson(new JSONObject(stored)); }
+            catch (JSONException | IllegalArgumentException ignored) { /* Recuperar selección anterior. */ }
+        }
+        String oldKey = preferences.getString("selected", "Ecuador/Quito");
+        City migrated = LegacySelection.restore(oldKey);
+        SharedPreferences.Editor editor = preferences.edit();
+        String oldWeather = preferences.getString("weather:" + oldKey, null);
+        String oldStatus = preferences.getString("status:" + oldKey, null);
+        if (oldWeather != null) editor.putString("weather:" + migrated.key(), oldWeather);
+        if (oldStatus != null) editor.putString("status:" + migrated.key(), oldStatus);
+        try { editor.putString("selected_city", migrated.toJson().toString()).putString("selected", migrated.key()).apply(); }
+        catch (JSONException error) { throw new IllegalStateException(error); }
+        return migrated;
     }
 
-    public void select(City city) { preferences.edit().putString("selected", city.key()).apply(); }
+    public void select(City city) {
+        try {
+            preferences.edit().putString("selected_city", city.toJson().toString())
+                    .putString("selected", city.key()).apply();
+        } catch (JSONException error) { throw new IllegalArgumentException("Ciudad inválida", error); }
+    }
 
     public WeatherData cached(City city) {
         String json = preferences.getString("weather:" + city.key(), null);

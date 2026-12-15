@@ -38,4 +38,15 @@
     <string name="widget_error_cached">Error · caché</string>
     <string name="widget_error">Sin actualizar</string>
     <string name="widget_loading">Actualizando…</string>
+    <string name="city_search_hint">Escribe al menos 3 letras de la ciudad y elige un resultado.</string>
+    <string name="city_search_loading">Buscando ciudades…</string>
+    <string name="city_search_empty">No hay coincidencias. Prueba otro nombre de ciudad.</string>
+    <plurals name="city_search_results">
+        <item quantity="one">%1$d resultado. Elige la ciudad y su región.</item>
+        <item quantity="other">%1$d resultados. Elige la ciudad y su región.</item>
+    </plurals>
+    <string name="city_search_cached">Sin conexión: resultados guardados disponibles.</string>
+    <string name="city_search_error">No se pudo buscar. Toca aquí para reintentar.</string>
+    <string name="city_selected">Ciudad seleccionada: %1$s</string>
+    <string name="choose_city">Elige una ciudad</string>
 </resources>
