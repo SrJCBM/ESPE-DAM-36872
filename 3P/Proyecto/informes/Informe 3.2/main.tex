@@ -366,6 +366,11 @@ Total & & 76 & 0 \\\bottomrule
 
 Las pruebas con servicios se realizaron en Firebase Local Emulator Suite, un conjunto de emuladores para el desarrollo local \citep{emuladores}. De esta forma se comprobaron las reglas sin datos de personas.
 
+\subsection{Prueba con Firebase en la nube}
+Luego de las pruebas automatizadas, el flujo se repitió con el proyecto de Firebase en la nube. Se registró una cuenta, se envió un reporte con una fotografía de 119 KB y se comprobó su llegada a Cloud Firestore. A continuación se asignó el rol de administrador a esa cuenta, y la aplicación mostró la gestión de reportes sin un nuevo acceso.
+
+Por último, se verificó el aviso con la aplicación cerrada. El estado del reporte cambió con el proceso local detenido; al arrancar, el proceso envió el aviso acumulado y Firebase Cloud Messaging lo entregó en el emulador. En tres intentos, el toque del aviso abrió el detalle del reporte y el botón Atrás devolvió al mapa. En cambio, el toque sobre dos avisos agrupados por Android abrió el mapa.
+
 \subsection{Correspondencia con los requisitos}
 Los requisitos de la aplicación funcional se contrastaron con su evidencia. La Tabla~\ref{tab:cumplimiento} indicó la implementación y el lugar del informe donde se comprobó cada uno.
 
