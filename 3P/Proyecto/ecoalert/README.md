@@ -65,6 +65,7 @@ El plan Spark no incluye Cloud Functions ni Storage. Por eso:
 La firma usa `android/key.properties` y `android/ecoalert-upload.jks`. No se suben a git: conviene respaldarlos, porque Google Play exige la misma clave en cada actualización.
 
 - APK: `flutter build apk --release`.
+- App Distribution: `firebase appdistribution:distribute <apk> --app <id de la app>`. La versión 1.0.0 ya está publicada; los verificadores se invitan desde la consola.
 - Google Play: `flutter build appbundle --release`.
 
 ## Límites

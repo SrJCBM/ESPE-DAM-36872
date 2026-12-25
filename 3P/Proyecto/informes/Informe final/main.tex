@@ -234,7 +234,9 @@ Preferencias & SharedPreferences & Bienvenida, avisos y último correo \\
 API REST & Dio y Nominatim & Dirección, sector y búsqueda de lugares \\
 Hardware & Cámara y Geolocator & Fotografía, vista en vivo y posición \\
 Mapa & OpenStreetMap con flutter\_map & Incidencias y puntos críticos \\
-Visión artificial & YOLO11s con LiteRT & Detección dentro del teléfono \\\bottomrule
+Visión artificial & YOLO11s con LiteRT & Detección dentro del teléfono \\
+Control de versiones & Git y GitHub & Historial del código y de los informes \\
+Distribución & Firebase App Distribution & Versión 1.0.0 del APK firmado \\\bottomrule
 \end{tabular}
 \notatabla{El servicio Nominatim se consultó una vez por reporte o búsqueda, conforme a su política de uso \citep{nominatim}.}
 \end{table}
@@ -331,7 +333,7 @@ Luego del acceso se abrió el mapa. La Figura~\ref{fig:consulta} reunió las tre
 
 \trespantallas{04-mapa}{12-sectores}{13-perfil}{Mapa, estadísticas por sector y perfil}{fig:consulta}{El mapa agrupó los reportes cercanos y mostró el total de cada estado.}
 
-El registro de un reporte siguió tres pasos. En la Figura~\ref{fig:reporte} se observaron la cámara, la revisión de las categorías detectadas y la confirmación con la dirección obtenida de Nominatim. Cuando el GPS no respondió, la persona eligió el punto en un mapa.
+El registro de un reporte ocupó tres pantallas. En la Figura~\ref{fig:reporte} se observaron la cámara, la revisión de las categorías detectadas y la confirmación con la dirección obtenida de Nominatim. Cuando el GPS no respondió, la persona eligió el punto en un mapa.
 
 \trespantallas{05-camara}{06-revisar}{07-confirmar}{Captura, detección y confirmación}{fig:reporte}{La primera pantalla mostró la escena virtual del emulador, donde el modelo confundió un televisor con papel; la segunda, una fotografía de la galería.}
 
@@ -367,7 +369,7 @@ Total & & 76 & 0 \\\bottomrule
 Las pruebas con servicios se realizaron en Firebase Local Emulator Suite, un conjunto de emuladores para el desarrollo local \citep{emuladores}. De esta forma se comprobaron las reglas sin datos de personas.
 
 \subsection{Prueba con Firebase en la nube}
-Luego de las pruebas automatizadas, el flujo se repitió con el proyecto de Firebase en la nube. Se registró una cuenta, se envió un reporte con una fotografía de 119 KB y se comprobó su llegada a Cloud Firestore. A continuación se asignó el rol de administrador a esa cuenta, y la aplicación mostró la gestión de reportes sin un nuevo acceso.
+Luego de las pruebas automatizadas, el flujo se repitió con el proyecto de Firebase en la nube, en un segundo emulador con Android 14 y pantalla de 720 por 1280 píxeles. Se registró una cuenta, se envió un reporte con una fotografía de 119 KB y se comprobó su llegada a Cloud Firestore. A continuación se asignó el rol de administrador a esa cuenta, y la aplicación mostró la gestión de reportes sin un nuevo acceso.
 
 Por último, se verificó el aviso con la aplicación cerrada. El estado del reporte cambió con el proceso local detenido; al arrancar, el proceso envió el aviso acumulado y Firebase Cloud Messaging lo entregó en el emulador. En tres intentos, el toque del aviso abrió el detalle del reporte y el botón Atrás devolvió al mapa. En cambio, el toque sobre dos avisos agrupados por Android abrió el mapa.
 
@@ -378,15 +380,16 @@ Los requisitos de la aplicación funcional se contrastaron con su evidencia. La 
 \caption{Requisitos de la aplicación y evidencia}\label{tab:cumplimiento}
 \begin{tabular}{@{}P{4.6cm}P{6.6cm}P{3.9cm}@{}}\toprule
 Requisito & Implementación & Evidencia \\\midrule
+Instalación & APK en emuladores con Android 14 & Sección de instalación \\
 Acceso funcional & Firebase Authentication & Figura~\ref{fig:acceso} \\
 Cuatro pantallas como mínimo & Doce pantallas & Figuras~\ref{fig:acceso} a~\ref{fig:admin} \\
 Provider & Cinco ViewModels & Figura~\ref{fig:arquitectura} \\
-Firebase y base de datos & Firestore y SQLite & Figura~\ref{fig:datos} y Tabla~\ref{tab:sqlite} \\
+Firebase y base de datos & Firestore y SQLite & Figura~\ref{fig:datos}, Tabla~\ref{tab:sqlite} y prueba en la nube \\
 API REST & Nominatim con Dio & Figura~\ref{fig:reporte} \\
 Hardware móvil & Cámara y GPS & Figura~\ref{fig:reporte} \\
 Navegación & GoRouter con control de sesión & Tabla~\ref{tab:pruebas} \\
 Validaciones & Formularios, casos de uso y reglas & Figura~\ref{fig:acceso} y Tabla~\ref{tab:pruebas} \\
-Distribución & APK y paquete de Google Play firmados & Sección de instalación \\\bottomrule
+Distribución & APK en Firebase App Distribution y paquete de Google Play & Sección de instalación \\\bottomrule
 \end{tabular}
 \notatabla{La publicación en Google Play quedó fuera de la evidencia, según la Tabla~\ref{tab:adaptaciones}.}
 \end{table}
@@ -402,11 +405,11 @@ El envío de un reporte no terminaba & Una operación esperaba su propio resulta
 El aviso no abría el reporte con la aplicación en reposo & No existía un cuadro de pantalla pendiente & Se solicitó el cuadro al recibir el toque \\
 La barra inferior excedía su espacio con texto al 160\,\% & La altura de la barra era fija & Se limitó la ampliación de sus etiquetas al 120\,\% \\
 Un reporte creado sin red quedaba sin dirección & La dirección se consultaba una sola vez & Se consultó otra vez en el momento del envío \\
-Un reporte mal formado impedía la lectura de los demás & Las reglas no revisaban las fechas ni el historial & Las reglas rechazaron esos datos y la aplicación omitió los documentos dañados \\
+Un reporte con datos no válidos impedía la lectura de los demás & Las reglas no revisaban las fechas ni el historial & Las reglas rechazaron esos datos y la aplicación omitió los documentos dañados \\
 Un reporte no se enviaba sin señal GPS & La posición era obligatoria y dependía del sensor & Se añadió la elección del punto en el mapa \\
 Otra cuenta veía los reportes por enviar & La cola se leía sin filtro de usuario & Se filtró la cola por el autor \\\bottomrule
 \end{tabular}
-\notatabla{Las siete correcciones quedaron cubiertas por pruebas automatizadas.}
+\notatabla{Las pruebas automatizadas cubrieron seis correcciones; la apertura del aviso con la aplicación en reposo se comprobó en el emulador.}
 \end{table}
 
 \subsection{Revisión de la interfaz y del código}
@@ -417,13 +420,15 @@ El código se auditó con el modelo Gemini Carbon High. El grupo contrastó los 
 \subsection{Instalación}
 La aplicación se compiló como APK y como paquete para Google Play, ambos con la firma del grupo. La firma del APK se comprobó con la herramienta \texttt{apksigner}, y la aplicación se instaló en un emulador Pixel 7 con Android 14 para las pruebas y las capturas. En la versión de publicación, Firebase Authentication rechazó un correo sin registro, y esta respuesta comprobó la conexión con el proyecto en la nube.
 
+Luego de estas comprobaciones, el APK se publicó como versión 1.0.0 en Firebase App Distribution. El servicio registró la versión con sus notas, y la invitación de verificadores quedó a cargo del grupo.
+
 \section{Conclusiones}
 \begin{enumerate}[leftmargin=*]
 \item La separación en dominio, datos y presentación permitió que las reglas se probaran sin Firebase ni interfaz. Las 37 pruebas unitarias se ejecutaron en el computador, y los componentes de Atomic Design se compartieron entre las doce pantallas.
 \item El modelo con LiteRT detectó residuos dentro del teléfono y clasificó las fotografías en las cinco categorías. Sin embargo, su precisión exigió la corrección manual, y el reconocimiento de residuos orgánicos quedó como límite de la detección.
 \item La cámara, el GPS y la API de Nominatim completaron la fotografía, las coordenadas, la dirección y el sector de cada reporte. La cola en SQLite conservó los reportes creados sin conexión y los envió al recuperar la red.
 \item Cloud Firestore y sus reglas sostuvieron el paso de Pendiente a En atención y a Resuelto, con un aviso para el autor en cada cambio. El plan Spark obligó a reemplazar Cloud Storage y Cloud Functions, y el aviso con la aplicación cerrada dependió de un proceso local.
-\item Las 76 pruebas aprobadas y el recorrido en Android comprobaron los requisitos funcionales del proyecto. La verificación se limitó a un emulador, sin publicación en Google Play.
+\item Las 76 pruebas aprobadas y el recorrido en Android comprobaron los requisitos funcionales del proyecto. El flujo se cumplió con Firebase en la nube. La verificación se limitó a emuladores, sin teléfono físico ni publicación en Google Play.
 \end{enumerate}
 
 \begin{thebibliography}{12}
