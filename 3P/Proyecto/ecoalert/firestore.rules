@@ -1,0 +1,128 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
+    }
+
+    function text(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      // El rol de administrador se asigna con el SDK de Admin, nunca desde la app.
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'createdAt'])
+        && text(request.resource.data.name, 1, 60)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'ciudadano';
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && text(request.resource.data.name, 1, 60);
+
+      match /devices/{deviceId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.keys().hasOnly(['platform', 'updatedAt']);
+      }
+
+      match /notifications/{notificationId} {
+        allow read: if isOwner(userId);
+        allow create: if isAdmin()
+          && request.resource.data.keys().hasOnly(['title', 'body', 'reportId', 'read', 'createdAt', 'pushedAt'])
+          && text(request.resource.data.title, 1, 80)
+          && text(request.resource.data.body, 1, 500)
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.read == false
+          && request.resource.data.pushedAt == null;
+        allow update: if isOwner(userId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+          && request.resource.data.read == true;
+      }
+    }
+
+    match /reports/{reportId} {
+      // Un dato mal formado impediría a los demás leer la lista de reportes.
+      function validStep(step, status) {
+        return step is map
+          && step.keys().hasOnly(['status', 'at', 'note'])
+          && step.status == status
+          && step.at is timestamp
+          && text(step.note, 0, 200);
+      }
+
+      function validReport(data) {
+        return data.keys().hasOnly(['userId', 'placeName', 'sector', 'accuracy', 'level',
+              'categories', 'status', 'description', 'confidence', 'position',
+              'createdAt', 'updatedAt', 'history'])
+          && data.userId == request.auth.uid
+          && data.status == 'pendiente'
+          && text(data.placeName, 1, 200)
+          && text(data.sector, 1, 120)
+          && text(data.description, 0, 280)
+          && data.level in ['bajo', 'medio', 'critico']
+          && data.categories is list
+          && data.categories.size() >= 1
+          && data.categories.size() <= 5
+          && data.categories.toSet().difference(
+              ['plastico', 'papel', 'vidrio', 'organico', 'otros'].toSet()).size() == 0
+          && data.position is latlng
+          && data.accuracy is number
+          && data.confidence is number
+          && data.confidence >= 0
+          && data.confidence <= 1
+          && data.createdAt is timestamp
+          && data.createdAt <= request.time + duration.value(10, 'm')
+          && data.updatedAt == data.createdAt
+          && data.history is list
+          && data.history.size() == 1
+          && validStep(data.history[0], 'pendiente');
+      }
+
+      // Conserva los pasos anteriores y añade uno.
+      function addsStep(before, after, status) {
+        return after is list
+          && after.size() == before.size() + 1
+          && after[0:before.size()] == before
+          && validStep(after[before.size()], status);
+      }
+
+      function nextStatus(before, after) {
+        return (before == 'pendiente' && after == 'enAtencion')
+          || (before == 'enAtencion' && after == 'resuelto');
+      }
+
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && validReport(request.resource.data)
+        && existsAfter(/databases/$(database)/documents/reportPhotos/$(reportId));
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'updatedAt', 'history'])
+        && nextStatus(resource.data.status, request.resource.data.status)
+        && request.resource.data.updatedAt is timestamp
+        && addsStep(resource.data.history, request.resource.data.history, request.resource.data.status);
+    }
+
+    match /reportPhotos/{reportId} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'bytes', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.bytes is bytes
+        && request.resource.data.bytes.size() <= 512 * 1024
+        && getAfter(/databases/$(database)/documents/reports/$(reportId)).data.userId == request.auth.uid;
+    }
+  }
+}

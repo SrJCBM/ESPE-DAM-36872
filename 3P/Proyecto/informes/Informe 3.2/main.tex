@@ -1,0 +1,458 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[margin=2.54cm,headheight=15pt,headsep=12pt]{geometry}
+\usepackage{mathptmx}
+\usepackage{graphicx,float,array,booktabs,xcolor,enumitem,caption,listings,tikz}
+\usetikzlibrary{calc,arrows.meta,positioning,babel}
+\usepackage{setspace,fancyhdr,titlesec,tocloft,etoolbox}
+\usepackage[authoryear,round]{natbib}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={EcoAlert: identificación y reporte de lugares con basura},
+ pdfauthor={Julio Blacio, Kerly Chuqui, Josue Guayasamin}}
+% Portada institucional solicitada; cuerpo, citas, referencias y figuras APA 7.
+% Los índices se añaden por solicitud del informe.
+\doublespacing
+\raggedright
+\setlength{\parindent}{1.27cm}
+\setlength{\parskip}{0pt}
+\setcounter{secnumdepth}{1}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[R]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\titleformat{\section}{\normalfont\normalsize\bfseries\raggedright}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries\raggedright}{}{0pt}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\itshape\raggedright}{}{0pt}{}
+\titlespacing*{\section}{0pt}{\baselineskip}{0pt}
+\titlespacing*{\subsection}{0pt}{\baselineskip}{0pt}
+\titlespacing*{\subsubsection}{0pt}{\baselineskip}{0pt}
+\setlist{leftmargin=1.27cm,itemsep=0pt,parsep=0pt,topsep=0pt}
+\captionsetup{font=normalsize,labelfont=bf,textfont=it,labelsep=newline,
+ justification=raggedright,singlelinecheck=false,position=top,skip=8pt}
+\AtBeginEnvironment{tabular}{\singlespacing}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\bibhang}{1.27cm}
+\setlength{\bibsep}{0pt}
+\renewcommand{\bibsection}{\clearpage\section{Bibliografía}}
+\addto\captionsspanish{%
+ \renewcommand{\contentsname}{Índice de contenidos}%
+ \renewcommand{\listfigurename}{Índice de figuras}%
+ \renewcommand{\listtablename}{Índice de tablas}%
+ \renewcommand{\figurename}{Figura}%
+ \renewcommand{\tablename}{Tabla}}
+\renewcommand{\cfttoctitlefont}{\normalsize\bfseries\raggedright}
+\renewcommand{\cftaftertoctitle}{}
+\renewcommand{\cftloftitlefont}{\normalsize\bfseries\raggedright}
+\renewcommand{\cftafterloftitle}{}
+\renewcommand{\cftlottitlefont}{\normalsize\bfseries\raggedright}
+\renewcommand{\cftafterlottitle}{}
+\renewcommand{\cftfigpresnum}{Figura\space}
+\renewcommand{\cftfigaftersnum}{.\space}
+\setlength{\cftfigindent}{0pt}
+\setlength{\cftfignumwidth}{2cm}
+\renewcommand{\cfttabpresnum}{Tabla\space}
+\renewcommand{\cfttabaftersnum}{.\space}
+\setlength{\cfttabindent}{0pt}
+\setlength{\cfttabnumwidth}{1.8cm}
+\definecolor{codegray}{rgb}{.96,.96,.96}
+\lstset{backgroundcolor=\color{codegray},basicstyle=\ttfamily\small,
+ frame=single,breaklines=true,columns=fullflexible,keepspaces=true,
+ showstringspaces=false,aboveskip=12pt,belowskip=12pt}
+\newcommand{\autor}{Julio Blacio, Kerly Chuqui y Josue Guayasamin}
+\newcommand{\docente}{Doris Karina Chicaiza Angamarca}
+\newcommand{\fecha}{25 de diciembre de 2026}
+\definecolor{negro_suave}{rgb}{.15,.15,.15}
+\newcommand{\logoespe}{\IfFileExists{Logo.png}{\includegraphics[width=6cm]{Logo.png}}{\textbf{\LARGE ESPE}}}
+\newcommand{\logodccoportada}{\IfFileExists{DCCO.png}{\includegraphics[width=2.5cm]{DCCO.png}}{\textbf{DCCO -- ESPE}}}
+% Se admiten las imágenes en la raíz de Overleaf o en Fotos_Overleaf.
+
+\newcommand{\notatabla}[1]{%
+\par\vspace{8pt}{\raggedright\noindent\textit{Nota.} #1\par}}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\fboxsep}{0pt}
+\newcommand{\marco}[1]{\fcolorbox{gray!45}{white}{\includegraphics[width=.31\linewidth]{images/#1}}}
+\newcommand{\trespantallas}[6]{%
+\begin{figure}[H]\caption{#4}\label{#5}
+{\centering
+\marco{#1}\hfill
+\marco{#2}\hfill
+\marco{#3}\par}
+\vspace{6pt}
+\noindent\textit{Nota.} #6
+\end{figure}}
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{singlespace}
+\begin{tikzpicture}[remember picture,overlay]
+ % Portada institucional anterior: marco, logos y bloques centrados.
+ \fill[negro_suave] ($(current page.north west)+(2.25cm,-2.55cm)$) rectangle ($(current page.south west)+(2.8cm,2.1cm)$);
+ \fill[negro_suave] ($(current page.north west)+(3.55cm,-3.95cm)$) rectangle ($(current page.north west)+(18.5cm,-4.2cm)$);
+ \fill[negro_suave] ($(current page.north west)+(3.55cm,-25.6cm)$) rectangle ($(current page.north west)+(18.5cm,-25.85cm)$);
+ \node[inner sep=0pt] at ($(current page.north west)+(6.8cm,-2.65cm)$) {\logoespe};
+ \node[inner sep=0pt] at ($(current page.north west)+(16.5cm,-2.65cm)$) {\logodccoportada};
+ \node[align=center,text width=14.3cm,inner sep=0pt,font=\fontsize{15}{19}\selectfont\bfseries]
+ at ($(current page.north west)+(11.025cm,-6cm)$)
+ {Universidad de las Fuerzas Armadas ESPE};
+ \node[align=center,text width=14.3cm,inner sep=0pt,font=\fontsize{12}{16}\selectfont]
+ at ($(current page.north west)+(11.025cm,-7cm)$)
+ {Departamento de Ciencias de la Computación};
+ \node[align=center,text width=14.3cm,inner sep=0pt,font=\fontsize{12}{16}\selectfont]
+ at ($(current page.north west)+(11.025cm,-7.8cm)$) {Ingeniería en Software};
+ \node[align=center,text width=14.3cm,inner sep=0pt,font=\fontsize{20}{25}\selectfont\bfseries]
+ at ($(current page.north west)+(11.025cm,-9.4cm)$)
+ {Desarrollo de Aplicaciones\\Móviles};
+ \node[align=center,text width=14.3cm,inner sep=0pt,font=\fontsize{13}{17}\selectfont]
+ at ($(current page.north west)+(11.025cm,-11.4cm)$)
+ {INFORME DE LABORATORIO 3.2};
+ \node[align=center,text width=14.3cm,inner sep=0pt,font=\fontsize{22}{28}\selectfont\bfseries]
+ at ($(current page.north west)+(11.025cm,-14.1cm)$)
+ {EcoAlert: identificación\\y reporte de lugares\\con basura};
+ \node[align=center,text width=14.3cm,inner sep=0pt,font=\fontsize{13}{18}\selectfont]
+ at ($(current page.north west)+(11.025cm,-18.3cm)$)
+ {\textbf{Autores:} \autor\\[.3cm]\textbf{NRC:} 36872};
+ \node[align=center,text width=14.3cm,inner sep=0pt,font=\fontsize{13}{18}\selectfont]
+ at ($(current page.north west)+(11.025cm,-21.1cm)$)
+ {\textbf{Docente}\\[.2cm]\docente};
+ \node[align=center,text width=14.3cm,inner sep=0pt,font=\fontsize{12}{16}\selectfont]
+ at ($(current page.north west)+(11.025cm,-23.6cm)$)
+ {\textbf{Fecha:} \fecha};
+\end{tikzpicture}
+\end{singlespace}
+\null\vfill
+\end{titlepage}
+\setcounter{page}{2}
+\begin{singlespace}
+\tableofcontents
+\end{singlespace}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Índice de figuras}
+\listoffigures
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Índice de tablas}
+\listoftables
+\clearpage
+
+
+\section{Introducción}
+El informe documentó el desarrollo de \textit{EcoAlert}, una aplicación Android para el reporte de lugares con acumulación de basura. La aplicación reunió en un flujo de cuatro pasos la captura de una fotografía, la detección de residuos, el registro de la ubicación y el envío del reporte. El trabajo correspondió al proyecto 8 de la asignatura Desarrollo de Aplicaciones Móviles.
+
+La solución se construyó con Flutter y Firebase. La detección se ejecutó dentro del teléfono con un modelo preentrenado, las direcciones se obtuvieron de una API REST y los reportes se guardaron en Cloud Firestore. De esta manera, cada ciudadano consultó el estado de sus reportes y cada administrador registró el avance de la atención.
+
+A continuación se presentaron el problema, los objetivos y el alcance. Luego se describieron la arquitectura, la organización de carpetas y el modelo de datos. Por último, se reunieron las capturas de la aplicación, la evidencia de las pruebas y las conclusiones.
+
+\section{Planteamiento del problema}
+La recolección de residuos en Ecuador registró en 2024 un promedio de 14\,193,54 toneladas por día, y cada habitante de la zona urbana produjo 0,9 kg diarios \citep{inec2025}. Según la misma fuente, el 27,1\,\% de los municipios inició o mantuvo procesos de separación en la fuente, y el 15,8\,\% dispuso sus residuos en botaderos. Estos datos mostraron la escala del servicio que los municipios sostuvieron.
+
+En ese contexto, la basura acumulada fuera de los puntos de recolección requirió un aviso con lugar, evidencia y tipo de residuo. Un aviso sin esos datos obligó a una visita previa para la confirmación del caso. A su vez, la persona que avisó careció de un medio para conocer si el lugar fue atendido.
+
+Trabajos anteriores abordaron partes de este problema. \citet{shama2024} desarrollaron dos aplicaciones Android para quejas municipales, una para la ciudadanía y otra para la administración, con una clasificación automática de las fotografías. Por su parte, \citet{proenca2020} publicaron TACO, un conjunto de imágenes de basura en su entorno para el entrenamiento de modelos de detección.
+
+Por consiguiente, el proyecto respondió a la siguiente pregunta: ¿de qué manera una aplicación móvil con visión artificial y geolocalización permitió el reporte de lugares con basura y el seguimiento de su atención?
+
+\section{Objetivos}
+\subsection{Objetivo general}
+Desarrollar una aplicación móvil de reporte de lugares con basura con Flutter y Firebase, mediante visión artificial y geolocalización, para la identificación de puntos críticos y el seguimiento de su atención.
+
+\subsection{Objetivos específicos}
+\begin{enumerate}[leftmargin=*]
+\item Organizar el código mediante Clean Architecture, MVVM y Atomic Design, para la separación entre reglas, datos e interfaz.
+\item Integrar un modelo preentrenado de detección de residuos mediante LiteRT, para la clasificación de las fotografías en cinco categorías dentro del teléfono.
+\item Implementar el registro de reportes mediante la cámara, el GPS y una API REST de direcciones, para la localización de cada incidencia.
+\item Gestionar el estado de los reportes mediante Cloud Firestore, reglas de acceso y avisos, para el seguimiento de su atención.
+\item Verificar el funcionamiento de la aplicación mediante pruebas unitarias, de interfaz, de reglas y de integración, para la comprobación de los requisitos.
+\end{enumerate}
+
+\section{Alcance}
+La aplicación cubrió las funciones pedidas para el proyecto 8: registro y acceso, captura de fotografías, detección y clasificación de residuos, ubicación automática, reportes, puntos críticos, mapa, seguimiento, administración, avisos y estadísticas por sector. El trabajo se dirigió a dos tipos de usuario: ciudadano y administrador.
+
+Sin embargo, la plataforma Firebase condicionó dos componentes. El grupo mantuvo el proyecto en el plan gratuito Spark, y \citet{firebaseprecios} ofreció Cloud Storage y Cloud Functions en el plan de pago Blaze. La Tabla~\ref{tab:adaptaciones} resumió la adaptación aplicada a cada componente y los pasos que quedaron fuera del alcance.
+
+\begin{table}[H]
+\caption{Adaptaciones y límites del alcance}\label{tab:adaptaciones}
+\begin{tabular}{@{}P{3.6cm}P{6.1cm}P{5.4cm}@{}}\toprule
+Componente pedido & Solución aplicada & Límite \\\midrule
+Firebase Storage & Fotografía reducida a 1024 píxeles y 400 KB, guardada en Firestore & El tamaño máximo de un documento de Firestore fue de 1 MiB \\
+Cloud Functions & Funciones escritas y probadas en el emulador, con un proceso local que ejecutó el mismo código y atendió los avisos acumulados & El envío con la aplicación cerrada dependió de ese proceso \\
+Detección de residuos & Modelo preentrenado con corrección manual de categorías & El modelo confundió materiales y omitió residuos orgánicos \\
+Google Play & Paquete firmado, ficha y política de privacidad & La publicación requirió una cuenta de Play Console \\\bottomrule
+\end{tabular}
+\notatabla{El límite de la detección se observó en las pruebas con fotografías y en los datos publicados con el modelo.}
+\end{table}
+
+En cuanto a la publicación, Google Play exigió a las cuentas personales creadas después del 13 de noviembre de 2023 una prueba cerrada con 12 verificadores durante 14 días seguidos \citep{playpruebas}. Debido a este requisito, el despliegue en la tienda quedó preparado y sin publicar.
+
+\section{Arquitectura del sistema}
+\subsection{Capas de la aplicación}
+El código se dividió en tres capas según Clean Architecture. La Figura~\ref{fig:arquitectura} mostró la dirección de las dependencias: la presentación y los datos conocieron el dominio, y el dominio no dependió de Flutter ni de Firebase. Por esta razón, las reglas de negocio se probaron sin abrir la interfaz.
+
+\begin{figure}[H]
+\caption{Capas y servicios de EcoAlert}\label{fig:arquitectura}
+{\centering
+\begin{tikzpicture}[font=\small,node distance=.55cm,
+ capa/.style={draw,rounded corners=3pt,align=center,text width=14cm,minimum height=1.35cm,fill=white},
+ serv/.style={draw,rounded corners=3pt,align=center,text width=3cm,minimum height=1.25cm,fill=codegray,font=\footnotesize},
+ fl/.style={-{Latex[length=2.2mm]},thick}]
+\node[capa] (p) {\textbf{Presentación}\\Vistas y componentes Atomic Design $\rightarrow$ ViewModels con Provider\\Rutas con GoRouter};
+\node[capa,below=of p] (d) {\textbf{Dominio}\\Entidades, casos de uso y contratos de repositorio};
+\node[capa,below=of d] (t) {\textbf{Datos}\\Implementación de los repositorios y fuentes de datos};
+\node[serv,below=.9cm of t.south west,anchor=north west] (s1) {Firebase\\Auth, Firestore\\y Messaging};
+\node[serv,right=.45cm of s1] (s2) {API REST\\Nominatim\\con Dio};
+\node[serv,right=.45cm of s2] (s3) {Dispositivo\\cámara, GPS\\y LiteRT};
+\node[serv,right=.45cm of s3] (s4) {Local\\SQLite y Shared\-Preferences};
+\draw[fl] (p)--(d); \draw[fl] (t)--(d);
+\foreach \n in {s1,s2,s3,s4} \draw[fl] (t.south -| \n)--(\n);
+\end{tikzpicture}\par}
+\noindent\textit{Nota.} Las flechas indicaron dependencia. La capa de datos implementó los contratos definidos en el dominio.
+\end{figure}
+
+En la capa de presentación se aplicó MVVM. De acuerdo con \citet{flutterarquitectura}, este patrón separó las vistas de los modelos de vista, que prepararon el estado para la interfaz. En EcoAlert, cada ViewModel extendió \texttt{ChangeNotifier} y Provider notificó sus cambios a las pantallas.
+
+Asimismo, los componentes visuales se clasificaron con Atomic Design. \citet{frost} propuso cinco niveles: átomos, moléculas, organismos, plantillas y páginas. El proyecto ubicó, por ejemplo, la etiqueta de estado entre los átomos, la tarjeta de reporte entre las moléculas y el mapa entre los organismos; las páginas correspondieron a las vistas.
+
+\subsection{Tecnologías}
+La selección de herramientas siguió la lista del documento de la asignatura. La Tabla~\ref{tab:tecnologias} relacionó cada herramienta con su función dentro de la aplicación.
+
+\begin{table}[H]
+\caption{Tecnologías utilizadas}\label{tab:tecnologias}
+\begin{tabular}{@{}P{4.3cm}P{4.6cm}P{6.2cm}@{}}\toprule
+Función & Herramienta & Uso en EcoAlert \\\midrule
+Interfaz & Flutter y Material 3 & Doce pantallas y componentes compartidos \\
+Estado y rutas & Provider y GoRouter & ViewModels y control de acceso por sesión \\
+Autenticación & Firebase Authentication & Registro, acceso y recuperación de contraseña \\
+Datos remotos & Cloud Firestore & Reportes, fotografías, usuarios y avisos \\
+Notificaciones & Firebase Cloud Messaging y avisos locales & Cambio de estado de un reporte \\
+Datos locales & SQLite & Copia de reportes y cola de envíos \\
+Preferencias & SharedPreferences & Bienvenida, avisos y último correo \\
+API REST & Dio y Nominatim & Dirección, sector y búsqueda de lugares \\
+Hardware & Cámara y Geolocator & Fotografía, vista en vivo y posición \\
+Mapa & OpenStreetMap con flutter\_map & Incidencias y puntos críticos \\
+Visión artificial & YOLO11s con LiteRT & Detección dentro del teléfono \\\bottomrule
+\end{tabular}
+\notatabla{El servicio Nominatim se consultó una vez por reporte o búsqueda, conforme a su política de uso \citep{nominatim}.}
+\end{table}
+
+\subsection{Detección de residuos}
+La detección utilizó el modelo BiaEye YOLO11s, entrenado con imágenes del conjunto TACO \citep{biaeye}. El modelo se convirtió al formato de LiteRT y sus pesos se redujeron a enteros de 8 bits, con un archivo de 9,9 MB. LiteRT ejecutó la inferencia en el dispositivo \citep{litert}, por lo que la vista en vivo de la cámara no se envió a ningún servidor.
+
+El modelo entregó seis materiales y la aplicación los agrupó en las cinco categorías del proyecto: metal y objetos voluminosos pasaron a la categoría Otros. Se descartaron las detecciones con una confianza menor a 0,35. La ficha del modelo informó una precisión media (mAP50) de 0,259 para los seis materiales; por lo tanto, la pantalla de revisión permitió la corrección de las categorías antes del envío.
+
+\subsection{Puntos críticos y avisos}
+Un punto crítico se definió como la reunión de al menos tres reportes activos dentro de un radio de 150 metros. El caso de uso \texttt{FindCriticalPoints} calculó estas zonas a partir de las coordenadas y el mapa las señaló con un círculo. Los reportes resueltos quedaron fuera del cálculo. El servidor aplicó la misma regla y avisó a los administradores una vez por cada punto crítico.
+
+Cuando un administrador cambió el estado de un reporte, la aplicación guardó en una sola operación el estado, la fecha, la nota y el aviso para el autor. Ese aviso apareció en la bandeja y en las notificaciones de Android. Al tocar la notificación se abrió el detalle del reporte, y el botón Atrás devolvió al mapa.
+
+\section{Diagrama de carpetas}
+La organización de carpetas reprodujo las capas de la arquitectura. La Figura~\ref{fig:carpetas} presentó las carpetas de la aplicación, de las funciones de servidor y de las pruebas.
+
+\begin{figure}[H]
+\caption{Diagrama de carpetas del proyecto}\label{fig:carpetas}
+\begin{singlespace}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,aboveskip=4pt,belowskip=4pt]
+ecoalert/
+|-- lib/
+|   |-- core/            config, theme, utils
+|   |-- domain/
+|   |   |-- entities/     report, detection, place, app_user...
+|   |   |-- repositories/ contratos
+|   |   `-- usecases/     submit_report, find_critical_points...
+|   |-- data/
+|   |   |-- datasources/  device, local, remote
+|   |   |-- models/       report_model
+|   |   `-- repositories/ implementaciones
+|   |-- presentation/
+|   |   |-- navigation/   rutas
+|   |   |-- viewmodels/   auth, reports, capture...
+|   |   |-- views/        pantallas
+|   |   `-- widgets/      atoms, molecules, organisms, templates
+|   `-- main.dart
+|-- assets/               modelo LiteRT y tipografia
+|-- functions/            avisos y puntos criticos (Node.js)
+|-- test/                 domain, data, presentation
+|-- integration_test/     recorrido en Android
+`-- firestore.rules       permisos de la base de datos
+\end{lstlisting}
+\end{singlespace}
+\noindent\textit{Nota.} Se omitieron las carpetas que Flutter generó para la compilación.
+\end{figure}
+
+\section{Modelo de datos}
+El modelo remoto se organizó en tres colecciones de Cloud Firestore y dos subcolecciones. La Figura~\ref{fig:datos} mostró sus campos y relaciones: un usuario registró varios reportes, y cada reporte tuvo una fotografía con el mismo identificador.
+
+\begin{figure}[H]
+\caption{Modelo de datos en Cloud Firestore}\label{fig:datos}
+{\centering
+\begin{tikzpicture}[font=\footnotesize,
+ ent/.style={draw,rounded corners=2pt,align=left,text width=4.3cm,fill=white,inner sep=5pt},
+ rel/.style={thick,-{Latex[length=2mm]}}]
+\node[ent] (u) {\textbf{users/\{uid\}}\\name: texto\\email: texto\\role: ciudadano o administrador\\createdAt: fecha};
+\node[ent,right=2.1cm of u,yshift=-1.2cm] (r) {\textbf{reports/\{id\}}\\userId: texto\\placeName, sector: texto\\position: geopunto\\accuracy: número\\level: bajo, medio o crítico\\categories: lista\\status: estado\\confidence: número\\description: texto\\createdAt, updatedAt: fecha\\history: lista de cambios\\alertedAt: fecha};
+\node[ent,below=1cm of u] (n) {\textbf{users/\{uid\}/notifications/\{id\}}\\title, body: texto\\reportId: texto\\read: booleano\\createdAt, pushedAt: fecha};
+\node[ent,below=.6cm of n] (v) {\textbf{users/\{uid\}/devices/\{id\}}\\platform: texto\\updatedAt: fecha};
+\node[ent,below=.8cm of r] (f) {\textbf{reportPhotos/\{id\}}\\userId: texto\\bytes: JPEG\\createdAt: fecha};
+\draw[rel] (u.east) -- node[above,sloped]{1 a N} (r.west |- u.east);
+\draw[rel] (u) -- node[right]{1 a N} (n);
+\draw[rel] (r) -- node[right]{1 a 1} (f);
+\draw[rel] (n.east) -- (r.west |- n.east);
+\draw[rel] (u.west) -- ++(-.45,0) |- (v.west);
+\end{tikzpicture}\par}
+\noindent\textit{Nota.} El campo history guardó el estado, la fecha y la nota de cada cambio. Los campos alertedAt y pushedAt evitaron avisos repetidos.
+\end{figure}
+
+El acceso a estos datos se limitó con reglas de seguridad. Una cuenta nueva recibió el rol de ciudadano, un ciudadano creó reportes a su nombre con su fotografía, y el administrador avanzó el estado en el orden Pendiente, En atención y Resuelto. Las reglas comprobaron el tipo de cada campo y conservaron los pasos previos del historial. En consecuencia, las restricciones se aplicaron en el servidor y no dependieron de la interfaz.
+
+En el teléfono, la base SQLite guardó dos tablas. La Tabla~\ref{tab:sqlite} indicó su contenido: la primera conservó la última lista recibida y la segunda sostuvo los reportes creados sin conexión hasta su envío.
+
+\begin{table}[H]
+\caption{Tablas locales en SQLite}\label{tab:sqlite}
+\begin{tabular}{@{}P{3.7cm}P{5.6cm}P{5.8cm}@{}}\toprule
+Tabla & Columnas & Función \\\midrule
+cached\_reports & id, created\_at, data & Consulta de reportes sin conexión \\
+pending\_reports & id, user\_id, created\_at, data & Cola de envíos por usuario \\\bottomrule
+\end{tabular}
+\notatabla{La columna data almacenó el reporte en formato JSON.}
+\end{table}
+
+\section{Capturas de la aplicación}
+Las pantallas se basaron en los mockups elaborados en clase, que definieron el mapa, la detección y la confirmación del reporte. Las capturas se obtuvieron en un emulador Pixel 7 con Android 14 y con datos de demostración.
+
+En primer lugar, la Figura~\ref{fig:acceso} mostró la bienvenida, el acceso con sus mensajes de validación y el registro. La bienvenida apareció en la primera apertura, y la sesión se conservó en las aperturas posteriores.
+
+\trespantallas{01-bienvenida}{02-acceso}{03-registro}{Bienvenida, acceso y registro}{fig:acceso}{De izquierda a derecha: pasos del reporte, validación de campos vacíos y formulario de cuenta.}
+
+Luego del acceso se abrió el mapa. La Figura~\ref{fig:consulta} reunió las tres vistas de consulta: el mapa con un punto crítico de tres reportes, las estadísticas por sector y el perfil del ciudadano.
+
+\trespantallas{04-mapa}{12-sectores}{13-perfil}{Mapa, estadísticas por sector y perfil}{fig:consulta}{El mapa agrupó los reportes cercanos y mostró el total de cada estado.}
+
+El registro de un reporte siguió tres pasos. En la Figura~\ref{fig:reporte} se observaron la cámara, la revisión de las categorías detectadas y la confirmación con la dirección obtenida de Nominatim. Cuando el GPS no respondió, la persona eligió el punto en un mapa.
+
+\trespantallas{05-camara}{06-revisar}{07-confirmar}{Captura, detección y confirmación}{fig:reporte}{La primera pantalla mostró la escena virtual del emulador, donde el modelo confundió un televisor con papel; la segunda, una fotografía de la galería.}
+
+Una vez enviado el reporte, el ciudadano consultó su avance. La Figura~\ref{fig:seguimiento} mostró la confirmación del envío, la lista de reportes y el detalle con la línea de seguimiento.
+
+\trespantallas{08-enviado}{09-reportes}{10-detalle}{Envío y seguimiento de un reporte}{fig:seguimiento}{Los tres tramos de cada tarjeta representaron los estados Pendiente, En atención y Resuelto.}
+
+Por el lado de la administración, la Figura~\ref{fig:admin} presentó la lista de gestión, el cambio de estado con una nota y el aviso que recibió el autor del reporte.
+
+\trespantallas{14-gestion}{15-cambio}{16-avisos}{Gestión de reportes y aviso al ciudadano}{fig:admin}{La nota del administrador se incluyó en el texto del aviso.}
+
+Por último, se comprobó el registro sin conexión. La Figura~\ref{fig:conexion} mostró el mensaje de reporte guardado, la etiqueta Por enviar y la notificación de Android que llegó luego de un cambio de estado.
+
+\trespantallas{17-guardado}{18-pendiente}{19-notificacion}{Reporte sin conexión y notificación de Android}{fig:conexion}{Al recuperar la red, la aplicación envió el reporte de la cola.}
+
+\section{Evidencia de pruebas}
+\subsection{Pruebas automatizadas}
+La verificación combinó pruebas en cuatro niveles. La Tabla~\ref{tab:pruebas} registró 76 pruebas aprobadas y ninguna fallida en la ejecución del 25 de diciembre de 2026. El análisis estático de Flutter terminó sin incidencias.
+
+\begin{table}[H]
+\caption{Resultados de las pruebas automatizadas}\label{tab:pruebas}
+\begin{tabular}{@{}P{3.6cm}P{8.4cm}P{1.4cm}P{1.4cm}@{}}\toprule
+Nivel & Comportamiento comprobado & Total & Fallos \\\midrule
+Unitarias & Validaciones, orden de estados, puntos críticos, estadísticas, lectura del modelo, compresión, API REST, GPS, avisos nuevos y cola en SQLite & 37 & 0 \\
+Interfaz & Acceso, registro, pestañas, permisos por rol, punto en el mapa, cámara, avisos, regreso al mapa y texto ampliado al 160\,\% & 22 & 0 \\
+Reglas y funciones & Permisos y formato de los datos en Firestore, límite de la fotografía, entrega de avisos y alerta de punto crítico & 16 & 0 \\
+Integración & Registro, fotografía, detección, ubicación y envío en Android & 1 & 0 \\\midrule
+Total & & 76 & 0 \\\bottomrule
+\end{tabular}
+\notatabla{Las reglas, las funciones y la integración se ejecutaron con los emuladores locales de Firebase.}
+\end{table}
+
+Las pruebas con servicios se realizaron en Firebase Local Emulator Suite, un conjunto de emuladores para el desarrollo local \citep{emuladores}. De esta forma se comprobaron las reglas sin datos de personas.
+
+\subsection{Correspondencia con los requisitos}
+Los requisitos de la aplicación funcional se contrastaron con su evidencia. La Tabla~\ref{tab:cumplimiento} indicó la implementación y el lugar del informe donde se comprobó cada uno.
+
+\begin{table}[H]
+\caption{Requisitos de la aplicación y evidencia}\label{tab:cumplimiento}
+\begin{tabular}{@{}P{4.6cm}P{6.6cm}P{3.9cm}@{}}\toprule
+Requisito & Implementación & Evidencia \\\midrule
+Acceso funcional & Firebase Authentication & Figura~\ref{fig:acceso} \\
+Cuatro pantallas como mínimo & Doce pantallas & Figuras~\ref{fig:acceso} a~\ref{fig:admin} \\
+Provider & Cinco ViewModels & Figura~\ref{fig:arquitectura} \\
+Firebase y base de datos & Firestore y SQLite & Figura~\ref{fig:datos} y Tabla~\ref{tab:sqlite} \\
+API REST & Nominatim con Dio & Figura~\ref{fig:reporte} \\
+Hardware móvil & Cámara y GPS & Figura~\ref{fig:reporte} \\
+Navegación & GoRouter con control de sesión & Tabla~\ref{tab:pruebas} \\
+Validaciones & Formularios, casos de uso y reglas & Figura~\ref{fig:acceso} y Tabla~\ref{tab:pruebas} \\
+Distribución & APK y paquete de Google Play firmados & Sección de instalación \\\bottomrule
+\end{tabular}
+\notatabla{La publicación en Google Play quedó fuera de la evidencia, según la Tabla~\ref{tab:adaptaciones}.}
+\end{table}
+
+\subsection{Incidencias}
+Las pruebas revelaron errores que se corrigieron durante el desarrollo. La Tabla~\ref{tab:incidencias} describió la causa y la corrección de cada uno, y las pruebas se repitieron luego de cada cambio.
+
+\begin{table}[H]
+\caption{Incidencias y correcciones}\label{tab:incidencias}
+\begin{tabular}{@{}P{4.6cm}P{5.1cm}P{5.4cm}@{}}\toprule
+Incidencia & Causa & Corrección \\\midrule
+El envío de un reporte no terminaba & Una operación esperaba su propio resultado & Se separó el cierre de la operación de su valor \\
+El aviso no abría el reporte con la aplicación en reposo & No existía un cuadro de pantalla pendiente & Se solicitó el cuadro al recibir el toque \\
+La barra inferior excedía su espacio con texto al 160\,\% & La altura de la barra era fija & Se limitó la ampliación de sus etiquetas al 120\,\% \\
+Un reporte creado sin red quedaba sin dirección & La dirección se consultaba una sola vez & Se consultó otra vez en el momento del envío \\
+Un reporte mal formado impedía la lectura de los demás & Las reglas no revisaban las fechas ni el historial & Las reglas rechazaron esos datos y la aplicación omitió los documentos dañados \\
+Un reporte no se enviaba sin señal GPS & La posición era obligatoria y dependía del sensor & Se añadió la elección del punto en el mapa \\
+Otra cuenta veía los reportes por enviar & La cola se leía sin filtro de usuario & Se filtró la cola por el autor \\\bottomrule
+\end{tabular}
+\notatabla{Las siete correcciones quedaron cubiertas por pruebas automatizadas.}
+\end{table}
+
+\subsection{Revisión de la interfaz y del código}
+La interfaz se sometió a dos rondas de revisión con el modelo Gemini Neon Medium, a partir de capturas de cada pantalla y de los mockups de clase. En la primera ronda, las observaciones incluyeron filtros cortados en el borde, la escala de las barras por sector y etiquetas de detección superpuestas. Luego de las correcciones, la segunda ronda no señaló defectos que impidieran la entrega.
+
+El código se auditó con el modelo Gemini Carbon High. El grupo contrastó los hallazgos con el código, descartó los que no se confirmaron y corrigió siete problemas de reglas, ubicación, cola de envíos, avisos, roles y cámara. Las últimas tres filas de la Tabla~\ref{tab:incidencias} resumieron tres de ellos.
+
+\subsection{Instalación}
+La aplicación se compiló como APK y como paquete para Google Play, ambos con la firma del grupo. La firma del APK se comprobó con la herramienta \texttt{apksigner}, y la aplicación se instaló en un emulador Pixel 7 con Android 14 para las pruebas y las capturas. En la versión de publicación, Firebase Authentication rechazó un correo sin registro, y esta respuesta comprobó la conexión con el proyecto en la nube.
+
+\section{Conclusiones}
+\begin{enumerate}[leftmargin=*]
+\item La separación en dominio, datos y presentación permitió que las reglas se probaran sin Firebase ni interfaz. Las 37 pruebas unitarias se ejecutaron en el computador, y los componentes de Atomic Design se compartieron entre las doce pantallas.
+\item El modelo con LiteRT detectó residuos dentro del teléfono y clasificó las fotografías en las cinco categorías. Sin embargo, su precisión exigió la corrección manual, y el reconocimiento de residuos orgánicos quedó como límite de la detección.
+\item La cámara, el GPS y la API de Nominatim completaron la fotografía, las coordenadas, la dirección y el sector de cada reporte. La cola en SQLite conservó los reportes creados sin conexión y los envió al recuperar la red.
+\item Cloud Firestore y sus reglas sostuvieron el paso de Pendiente a En atención y a Resuelto, con un aviso para el autor en cada cambio. El plan Spark obligó a reemplazar Cloud Storage y Cloud Functions, y el aviso con la aplicación cerrada dependió de un proceso local.
+\item Las 76 pruebas aprobadas y el recorrido en Android comprobaron los requisitos funcionales del proyecto. La verificación se limitó a un emulador, sin publicación en Google Play.
+\end{enumerate}
+
+\begin{thebibliography}{12}
+\bibitem[BiaEye(s. f.)]{biaeye}
+BiaEye. (s. f.). \textit{biaeye-yolo11s} [Modelo]. Hugging Face. Recuperado el 25 de diciembre de 2026, de \url{https://huggingface.co/raneemsadeh/biaeye-yolo11s}
+
+\bibitem[Firebase(s. f.-a)]{emuladores}
+Firebase. (s. f.-a). \textit{Firebase Local Emulator Suite}. Recuperado el 25 de diciembre de 2026, de \url{https://firebase.google.com/docs/emulator-suite}
+
+\bibitem[Firebase(s. f.-b)]{firebaseprecios}
+Firebase. (s. f.-b). \textit{Firebase pricing}. Recuperado el 25 de diciembre de 2026, de \url{https://firebase.google.com/pricing}
+
+\bibitem[Flutter(s. f.)]{flutterarquitectura}
+Flutter. (s. f.). \textit{Guide to app architecture}. Recuperado el 25 de diciembre de 2026, de \url{https://docs.flutter.dev/app-architecture/guide}
+
+\bibitem[Frost(s. f.)]{frost}
+Frost, B. (s. f.). Atomic design methodology. En \textit{Atomic design}. \url{https://atomicdesign.bradfrost.com/chapter-2/}
+
+\bibitem[Google(s. f.-a)]{playpruebas}
+Google. (s. f.-a). \textit{App testing requirements for new personal developer accounts}. Play Console Help. Recuperado el 25 de diciembre de 2026, de \url{https://support.google.com/googleplay/android-developer/answer/14151465}
+
+\bibitem[Google(s. f.-b)]{litert}
+Google. (s. f.-b). \textit{LiteRT: High-performance on-device machine learning framework}. Google AI Edge. Recuperado el 25 de diciembre de 2026, de \url{https://ai.google.dev/edge/litert}
+
+\bibitem[Instituto Nacional de Estadística y Censos(2025)]{inec2025}
+Instituto Nacional de Estadística y Censos. (2025). \textit{Estadística de información ambiental económica en Gobiernos Autónomos Descentralizados Municipales: Gestión de residuos sólidos 2024}. \url{https://www.ecuadorencifras.gob.ec/documentos/web-inec/Encuestas_Ambientales/Municipios/2024/grs/PPT_Residuos_Solidos_GRS_2024VF.pdf}
+
+\bibitem[OpenStreetMap Foundation(s. f.)]{nominatim}
+OpenStreetMap Foundation. (s. f.). \textit{Nominatim usage policy}. Recuperado el 25 de diciembre de 2026, de \url{https://operations.osmfoundation.org/policies/nominatim/}
+
+\bibitem[Proença y Simões(2020)]{proenca2020}
+Proença, P. F., \& Simões, P. (2020). \textit{TACO: Trash annotations in context for litter detection}. arXiv. \url{https://arxiv.org/abs/2003.06975}
+
+\bibitem[Shama et~al.(2024)]{shama2024}
+Shama, F., Aziz, A., \& Deya, L. B. M. (2024). \textit{CitySolution: A complaining task distributive mobile application for smart city corporation using deep learning}. arXiv. \url{https://arxiv.org/abs/2410.12882}
+\end{thebibliography}
+\end{document}

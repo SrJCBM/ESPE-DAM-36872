@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android inicia Firebase con estos valores antes que Flutter, para recibir
+     avisos con la app cerrada. Deben coincidir con lib/firebase_options.dart. -->
+<resources>
+    <string name="google_app_id" translatable="false">1:403148441192:android:9edcd1c893b4bd68b8dddd</string>
+    <string name="google_api_key" translatable="false">AIzaSyCdLpXdAlM201vv0eCkAa6GYw272-nQ7hk</string>
+    <string name="gcm_defaultSenderId" translatable="false">403148441192</string>
+    <string name="project_id" translatable="false">ecoalert-f38a7</string>
+</resources>
