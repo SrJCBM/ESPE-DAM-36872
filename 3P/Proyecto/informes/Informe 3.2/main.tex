@@ -173,14 +173,14 @@ Desarrollar una aplicación móvil de reporte de lugares con basura con Flutter 
 \section{Alcance}
 La aplicación cubrió las funciones pedidas para el proyecto 8: registro y acceso, captura de fotografías, detección y clasificación de residuos, ubicación automática, reportes, puntos críticos, mapa, seguimiento, administración, avisos y estadísticas por sector. El trabajo se dirigió a dos tipos de usuario: ciudadano y administrador.
 
-Sin embargo, la plataforma Firebase condicionó dos componentes. El grupo mantuvo el proyecto en el plan gratuito Spark, y \citet{firebaseprecios} ofreció Cloud Storage y Cloud Functions en el plan de pago Blaze. La Tabla~\ref{tab:adaptaciones} resumió la adaptación aplicada a cada componente y los pasos que quedaron fuera del alcance.
+Sin embargo, la plataforma Firebase condicionó dos componentes. El grupo mantuvo el proyecto en el plan gratuito Spark, y \citet{firebaseprecios} ofreció Cloud Storage y Cloud Functions en el plan de pago Blaze. Por este motivo, ambos se reemplazaron con servicios de Neon, cuyo plan gratuito no requirió tarjeta \citep{neon}. La Tabla~\ref{tab:adaptaciones} resumió la adaptación aplicada a cada componente y los pasos que quedaron fuera del alcance.
 
 \begin{table}[H]
 \caption{Adaptaciones y límites del alcance}\label{tab:adaptaciones}
 \begin{tabular}{@{}P{3.6cm}P{6.1cm}P{5.4cm}@{}}\toprule
 Componente pedido & Solución aplicada & Límite \\\midrule
-Firebase Storage & Fotografía reducida a 1024 píxeles y 400 KB, guardada en Firestore & El tamaño máximo de un documento de Firestore fue de 1 MiB \\
-Cloud Functions & Funciones escritas y probadas en el emulador, con un proceso local que ejecutó el mismo código y atendió los avisos acumulados & El envío con la aplicación cerrada dependió de ese proceso \\
+Firebase Storage & Neon Object Storage, con un bucket privado para las fotografías & El plan gratuito incluyó 5 GB de archivos y 5 GB de descarga al mes \\
+Cloud Functions & Neon Functions, con una función de Node.js para las fotografías y los avisos & La función se ejecutó en Estados Unidos, fuera de la región de Firestore \\
 Detección de residuos & Modelo preentrenado con corrección manual de categorías & El modelo confundió materiales y omitió residuos orgánicos \\
 Google Play & Paquete firmado, ficha y política de privacidad & La publicación requirió una cuenta de Play Console \\\bottomrule
 \end{tabular}
@@ -204,7 +204,7 @@ El código se dividió en tres capas según Clean Architecture. La Figura~\ref{f
 \node[capa,below=of p] (d) {\textbf{Dominio}\\Entidades, casos de uso y contratos de repositorio};
 \node[capa,below=of d] (t) {\textbf{Datos}\\Implementación de los repositorios y fuentes de datos};
 \node[serv,below=.9cm of t.south west,anchor=north west] (s1) {Firebase\\Auth, Firestore\\y Messaging};
-\node[serv,right=.45cm of s1] (s2) {API REST\\Nominatim\\con Dio};
+\node[serv,right=.45cm of s1] (s2) {API REST\\Nominatim y\\Neon con Dio};
 \node[serv,right=.45cm of s2] (s3) {Dispositivo\\cámara, GPS\\y LiteRT};
 \node[serv,right=.45cm of s3] (s4) {Local\\SQLite y Shared\-Preferences};
 \draw[fl] (p)--(d); \draw[fl] (t)--(d);
@@ -227,7 +227,9 @@ Función & Herramienta & Uso en EcoAlert \\\midrule
 Interfaz & Flutter y Material 3 & Doce pantallas y componentes compartidos \\
 Estado y rutas & Provider y GoRouter & ViewModels y control de acceso por sesión \\
 Autenticación & Firebase Authentication & Registro, acceso y recuperación de contraseña \\
-Datos remotos & Cloud Firestore & Reportes, fotografías, usuarios y avisos \\
+Datos remotos & Cloud Firestore & Reportes, usuarios y avisos \\
+Archivos & Neon Object Storage & Fotografías de los reportes \\
+Funciones de servidor & Neon Functions con Node.js & Acceso a las fotografías y envío de avisos \\
 Notificaciones & Firebase Cloud Messaging y avisos locales & Cambio de estado de un reporte \\
 Datos locales & SQLite & Copia de reportes y cola de envíos \\
 Preferencias & SharedPreferences & Bienvenida, avisos y último correo \\
@@ -236,7 +238,7 @@ Hardware & Cámara y Geolocator & Fotografía, vista en vivo y posición \\
 Mapa & OpenStreetMap con flutter\_map & Incidencias y puntos críticos \\
 Visión artificial & YOLO11s con LiteRT & Detección dentro del teléfono \\
 Control de versiones & Git y GitHub & Historial del código y de los informes \\
-Distribución & Firebase App Distribution & Versión 1.0.0 del APK firmado \\\bottomrule
+Distribución & Firebase App Distribution & Versión 1.1.0 del APK firmado \\\bottomrule
 \end{tabular}
 \notatabla{El servicio Nominatim se consultó una vez por reporte o búsqueda, conforme a su política de uso \citep{nominatim}.}
 \end{table}
@@ -246,13 +248,18 @@ La detección utilizó el modelo BiaEye YOLO11s, entrenado con imágenes del con
 
 El modelo entregó seis materiales y la aplicación los agrupó en las cinco categorías del proyecto: metal y objetos voluminosos pasaron a la categoría Otros. Se descartaron las detecciones con una confianza menor a 0,35. La ficha del modelo informó una precisión media (mAP50) de 0,259 para los seis materiales; por lo tanto, la pantalla de revisión permitió la corrección de las categorías antes del envío.
 
+\subsection{Servidor de fotografías y avisos}
+La función de Neon recibió las peticiones de la aplicación con el token de Firebase Authentication y lo verificó antes de cada operación. El autor subió la fotografía a un bucket privado, y las personas con sesión la consultaron a través de la función. La aplicación guardó la fotografía antes que el reporte, de modo que cada reporte publicado contó con la suya.
+
+La misma función entregó los avisos mediante Firebase Cloud Messaging. La aplicación la invocó luego de cada envío o cambio de estado, y una tarea programada repitió la revisión cada 15 minutos. De esta manera, un aviso que no se envió en el primer intento se atendió en la revisión posterior.
+
 \subsection{Puntos críticos y avisos}
 Un punto crítico se definió como la reunión de al menos tres reportes activos dentro de un radio de 150 metros. El caso de uso \texttt{FindCriticalPoints} calculó estas zonas a partir de las coordenadas y el mapa las señaló con un círculo. Los reportes resueltos quedaron fuera del cálculo. El servidor aplicó la misma regla y avisó a los administradores una vez por cada punto crítico.
 
 Cuando un administrador cambió el estado de un reporte, la aplicación guardó en una sola operación el estado, la fecha, la nota y el aviso para el autor. Ese aviso apareció en la bandeja y en las notificaciones de Android. Al tocar la notificación se abrió el detalle del reporte, y el botón Atrás devolvió al mapa.
 
 \section{Diagrama de carpetas}
-La organización de carpetas reprodujo las capas de la arquitectura. La Figura~\ref{fig:carpetas} presentó las carpetas de la aplicación, de las funciones de servidor y de las pruebas.
+La organización de carpetas reprodujo las capas de la arquitectura. La Figura~\ref{fig:carpetas} presentó las carpetas de la aplicación, del servidor y de las pruebas.
 
 \begin{figure}[H]
 \caption{Diagrama de carpetas del proyecto}\label{fig:carpetas}
@@ -276,7 +283,7 @@ ecoalert/
 |   |   `-- widgets/      atoms, molecules, organisms, templates
 |   `-- main.dart
 |-- assets/               modelo LiteRT y tipografia
-|-- functions/            avisos y puntos criticos (Node.js)
+|-- functions/            servidor de Neon: fotos y avisos
 |-- test/                 domain, data, presentation
 |-- integration_test/     recorrido en Android
 `-- firestore.rules       permisos de la base de datos
@@ -286,10 +293,10 @@ ecoalert/
 \end{figure}
 
 \section{Modelo de datos}
-El modelo remoto se organizó en tres colecciones de Cloud Firestore y dos subcolecciones. La Figura~\ref{fig:datos} mostró sus campos y relaciones: un usuario registró varios reportes, y cada reporte tuvo una fotografía con el mismo identificador.
+El modelo remoto se organizó en dos colecciones y dos subcolecciones de Cloud Firestore, junto con un bucket de archivos en Neon. La Figura~\ref{fig:datos} mostró sus campos y relaciones: un usuario registró varios reportes, y cada reporte tuvo una fotografía con el mismo identificador.
 
 \begin{figure}[H]
-\caption{Modelo de datos en Cloud Firestore}\label{fig:datos}
+\caption{Modelo de datos en Cloud Firestore y Neon}\label{fig:datos}
 {\centering
 \begin{tikzpicture}[font=\footnotesize,
  ent/.style={draw,rounded corners=2pt,align=left,text width=4.3cm,fill=white,inner sep=5pt},
@@ -298,17 +305,17 @@ El modelo remoto se organizó en tres colecciones de Cloud Firestore y dos subco
 \node[ent,right=2.1cm of u,yshift=-1.2cm] (r) {\textbf{reports/\{id\}}\\userId: texto\\placeName, sector: texto\\position: geopunto\\accuracy: número\\level: bajo, medio o crítico\\categories: lista\\status: estado\\confidence: número\\description: texto\\createdAt, updatedAt: fecha\\history: lista de cambios\\alertedAt: fecha};
 \node[ent,below=1cm of u] (n) {\textbf{users/\{uid\}/notifications/\{id\}}\\title, body: texto\\reportId: texto\\read: booleano\\createdAt, pushedAt: fecha};
 \node[ent,below=.6cm of n] (v) {\textbf{users/\{uid\}/devices/\{id\}}\\platform: texto\\updatedAt: fecha};
-\node[ent,below=.8cm of r] (f) {\textbf{reportPhotos/\{id\}}\\userId: texto\\bytes: JPEG\\createdAt: fecha};
+\node[ent,below=.8cm of r,dashed] (f) {\textbf{Neon: fotos/\{uid\}/\{id\}.jpg}\\archivo JPEG de hasta 512 KB};
 \draw[rel] (u.east) -- node[above,sloped]{1 a N} (r.west |- u.east);
 \draw[rel] (u) -- node[right]{1 a N} (n);
 \draw[rel] (r) -- node[right]{1 a 1} (f);
 \draw[rel] (n.east) -- (r.west |- n.east);
 \draw[rel] (u.west) -- ++(-.45,0) |- (v.west);
 \end{tikzpicture}\par}
-\noindent\textit{Nota.} El campo history guardó el estado, la fecha y la nota de cada cambio. Los campos alertedAt y pushedAt evitaron avisos repetidos.
+\noindent\textit{Nota.} El campo history guardó el estado, la fecha y la nota de cada cambio. Los campos alertedAt y pushedAt evitaron avisos repetidos. El borde discontinuo señaló el archivo guardado en Neon.
 \end{figure}
 
-El acceso a estos datos se limitó con reglas de seguridad. Una cuenta nueva recibió el rol de ciudadano, un ciudadano creó reportes a su nombre con su fotografía, y el administrador avanzó el estado en el orden Pendiente, En atención y Resuelto. Las reglas comprobaron el tipo de cada campo y conservaron los pasos previos del historial. En consecuencia, las restricciones se aplicaron en el servidor y no dependieron de la interfaz.
+El acceso a estos datos se limitó con reglas de seguridad. Una cuenta nueva recibió el rol de ciudadano, un ciudadano creó reportes a su nombre, y el administrador avanzó el estado en el orden Pendiente, En atención y Resuelto. Las reglas comprobaron el tipo de cada campo y conservaron los pasos previos del historial. En consecuencia, las restricciones se aplicaron en el servidor y no dependieron de la interfaz. La función de Neon aplicó un control equivalente: aceptó la fotografía de su autor, en formato JPEG, y conservó sin cambios la de un reporte enviado.
 
 En el teléfono, la base SQLite guardó dos tablas. La Tabla~\ref{tab:sqlite} indicó su contenido: la primera conservó la última lista recibida y la segunda sostuvo los reportes creados sin conexión hasta su envío.
 
@@ -351,27 +358,27 @@ Por último, se comprobó el registro sin conexión. La Figura~\ref{fig:conexion
 
 \section{Evidencia de pruebas}
 \subsection{Pruebas automatizadas}
-La verificación combinó pruebas en cuatro niveles. La Tabla~\ref{tab:pruebas} registró 76 pruebas aprobadas y ninguna fallida en la ejecución del 25 de diciembre de 2026. El análisis estático de Flutter terminó sin incidencias.
+La verificación combinó pruebas en cuatro niveles. La Tabla~\ref{tab:pruebas} registró 91 pruebas aprobadas y ninguna fallida en la ejecución del 25 de diciembre de 2026. El análisis estático de Flutter terminó sin incidencias.
 
 \begin{table}[H]
 \caption{Resultados de las pruebas automatizadas}\label{tab:pruebas}
 \begin{tabular}{@{}P{3.6cm}P{8.4cm}P{1.4cm}P{1.4cm}@{}}\toprule
 Nivel & Comportamiento comprobado & Total & Fallos \\\midrule
-Unitarias & Validaciones, orden de estados, puntos críticos, estadísticas, lectura del modelo, compresión, API REST, GPS, avisos nuevos y cola en SQLite & 37 & 0 \\
+Unitarias & Validaciones, orden de estados, puntos críticos, estadísticas, lectura del modelo, compresión, API REST, GPS, cliente del servidor, avisos nuevos y cola en SQLite & 45 & 0 \\
 Interfaz & Acceso, registro, pestañas, permisos por rol, punto en el mapa, cámara, avisos, regreso al mapa y texto ampliado al 160\,\% & 22 & 0 \\
-Reglas y funciones & Permisos y formato de los datos en Firestore, límite de la fotografía, entrega de avisos y alerta de punto crítico & 16 & 0 \\
+Reglas y servidor & Permisos y formato de los datos en Firestore, sesión, formato y límite de la fotografía, entrega de avisos y alerta de punto crítico & 23 & 0 \\
 Integración & Registro, fotografía, detección, ubicación y envío en Android & 1 & 0 \\\midrule
-Total & & 76 & 0 \\\bottomrule
+Total & & 91 & 0 \\\bottomrule
 \end{tabular}
-\notatabla{Las reglas, las funciones y la integración se ejecutaron con los emuladores locales de Firebase.}
+\notatabla{Las reglas, el servidor y la integración se ejecutaron con los emuladores locales de Firebase.}
 \end{table}
 
 Las pruebas con servicios se realizaron en Firebase Local Emulator Suite, un conjunto de emuladores para el desarrollo local \citep{emuladores}. De esta forma se comprobaron las reglas sin datos de personas.
 
-\subsection{Prueba con Firebase en la nube}
-Luego de las pruebas automatizadas, el flujo se repitió con el proyecto de Firebase en la nube, en un segundo emulador con Android 14 y pantalla de 720 por 1280 píxeles. Se registró una cuenta, se envió un reporte con una fotografía de 119 KB y se comprobó su llegada a Cloud Firestore. A continuación se asignó el rol de administrador a esa cuenta, y la aplicación mostró la gestión de reportes sin un nuevo acceso.
+\subsection{Prueba con los servicios en la nube}
+Luego de las pruebas automatizadas, el flujo se repitió con los servicios de Firebase y Neon en la nube, en un segundo emulador con Android 14 y pantalla de 720 por 1280 píxeles. Se registró una cuenta y se envió un reporte. La fotografía se guardó en Neon, y los datos llegaron a Cloud Firestore. A continuación se asignó el rol de administrador a esa cuenta, y la aplicación mostró la gestión de reportes sin un nuevo acceso.
 
-Por último, se verificó el aviso con la aplicación cerrada. El estado del reporte cambió con el proceso local detenido; al arrancar, el proceso envió el aviso acumulado y Firebase Cloud Messaging lo entregó en el emulador. En tres intentos, el toque del aviso abrió el detalle del reporte y el botón Atrás devolvió al mapa. En cambio, el toque sobre dos avisos agrupados por Android abrió el mapa.
+Por último, se verificó el aviso con la aplicación cerrada. Se dejó un aviso pendiente, y la tarea programada de Neon lo entregó mediante Firebase Cloud Messaging sin un proceso en el computador del grupo. El toque del aviso abrió el detalle del reporte y el botón Atrás devolvió al mapa. En cambio, el toque sobre dos avisos agrupados por Android abrió el mapa.
 
 \subsection{Correspondencia con los requisitos}
 Los requisitos de la aplicación funcional se contrastaron con su evidencia. La Tabla~\ref{tab:cumplimiento} indicó la implementación y el lugar del informe donde se comprobó cada uno.
@@ -384,7 +391,7 @@ Instalación & APK en emuladores con Android 14 & Sección de instalación \\
 Acceso funcional & Firebase Authentication & Figura~\ref{fig:acceso} \\
 Cuatro pantallas como mínimo & Doce pantallas & Figuras~\ref{fig:acceso} a~\ref{fig:admin} \\
 Provider & Cinco ViewModels & Figura~\ref{fig:arquitectura} \\
-Firebase y base de datos & Firestore y SQLite & Figura~\ref{fig:datos}, Tabla~\ref{tab:sqlite} y prueba en la nube \\
+Firebase y base de datos & Firestore, Neon y SQLite & Figura~\ref{fig:datos}, Tabla~\ref{tab:sqlite} y prueba en la nube \\
 API REST & Nominatim con Dio & Figura~\ref{fig:reporte} \\
 Hardware móvil & Cámara y GPS & Figura~\ref{fig:reporte} \\
 Navegación & GoRouter con control de sesión & Tabla~\ref{tab:pruebas} \\
@@ -420,15 +427,15 @@ El código se auditó con el modelo Gemini Carbon High. El grupo contrastó los 
 \subsection{Instalación}
 La aplicación se compiló como APK y como paquete para Google Play, ambos con la firma del grupo. La firma del APK se comprobó con la herramienta \texttt{apksigner}, y la aplicación se instaló en un emulador Pixel 7 con Android 14 para las pruebas y las capturas. En la versión de publicación, Firebase Authentication rechazó un correo sin registro, y esta respuesta comprobó la conexión con el proyecto en la nube.
 
-Luego de estas comprobaciones, el APK se publicó como versión 1.0.0 en Firebase App Distribution. El servicio registró la versión con sus notas, y la invitación de verificadores quedó a cargo del grupo.
+Luego de estas comprobaciones, el APK se publicó como versión 1.1.0 en Firebase App Distribution. El servicio registró la versión con sus notas, y la invitación de verificadores quedó a cargo del grupo.
 
 \section{Conclusiones}
 \begin{enumerate}[leftmargin=*]
-\item La separación en dominio, datos y presentación permitió que las reglas se probaran sin Firebase ni interfaz. Las 37 pruebas unitarias se ejecutaron en el computador, y los componentes de Atomic Design se compartieron entre las doce pantallas.
+\item La separación en dominio, datos y presentación permitió que las reglas se probaran sin Firebase ni interfaz. Las 45 pruebas unitarias se ejecutaron en el computador, y los componentes de Atomic Design se compartieron entre las doce pantallas.
 \item El modelo con LiteRT detectó residuos dentro del teléfono y clasificó las fotografías en las cinco categorías. Sin embargo, su precisión exigió la corrección manual, y el reconocimiento de residuos orgánicos quedó como límite de la detección.
 \item La cámara, el GPS y la API de Nominatim completaron la fotografía, las coordenadas, la dirección y el sector de cada reporte. La cola en SQLite conservó los reportes creados sin conexión y los envió al recuperar la red.
-\item Cloud Firestore y sus reglas sostuvieron el paso de Pendiente a En atención y a Resuelto, con un aviso para el autor en cada cambio. El plan Spark obligó a reemplazar Cloud Storage y Cloud Functions, y el aviso con la aplicación cerrada dependió de un proceso local.
-\item Las 76 pruebas aprobadas y el recorrido en Android comprobaron los requisitos funcionales del proyecto. El flujo se cumplió con Firebase en la nube. La verificación se limitó a emuladores, sin teléfono físico ni publicación en Google Play.
+\item Cloud Firestore y sus reglas sostuvieron el paso de Pendiente a En atención y a Resuelto, con un aviso para el autor en cada cambio. El plan Spark no incluyó Cloud Storage ni Cloud Functions, y Neon cubrió ambos servicios dentro de su plan gratuito.
+\item Las 91 pruebas aprobadas y el recorrido en Android comprobaron los requisitos funcionales del proyecto. El flujo se cumplió con Firebase y Neon en la nube. La verificación se limitó a emuladores, sin teléfono físico ni publicación en Google Play.
 \end{enumerate}
 
 \begin{thebibliography}{12}
@@ -455,6 +462,9 @@ Google. (s. f.-b). \textit{LiteRT: High-performance on-device machine learning f
 
 \bibitem[Instituto Nacional de Estadística y Censos(2025)]{inec2025}
 Instituto Nacional de Estadística y Censos. (2025). \textit{Estadística de información ambiental económica en Gobiernos Autónomos Descentralizados Municipales: Gestión de residuos sólidos 2024}. \url{https://www.ecuadorencifras.gob.ec/documentos/web-inec/Encuestas_Ambientales/Municipios/2024/grs/PPT_Residuos_Solidos_GRS_2024VF.pdf}
+
+\bibitem[Neon(s. f.)]{neon}
+Neon. (s. f.). \textit{Neon plans}. Recuperado el 25 de diciembre de 2026, de \url{https://neon.com/docs/introduction/plans}
 
 \bibitem[OpenStreetMap Foundation(s. f.)]{nominatim}
 OpenStreetMap Foundation. (s. f.). \textit{Nominatim usage policy}. Recuperado el 25 de diciembre de 2026, de \url{https://operations.osmfoundation.org/policies/nominatim/}

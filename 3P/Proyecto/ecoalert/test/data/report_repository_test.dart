@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:ecoalert/data/datasources/local/report_local_data_source.dart';
 import 'package:ecoalert/data/datasources/remote/report_remote_data_source.dart';
+import 'package:ecoalert/data/datasources/remote/server_api.dart';
 import 'package:ecoalert/data/repositories/report_repository_impl.dart';
 import 'package:ecoalert/domain/entities/failure.dart';
 import 'package:ecoalert/domain/entities/place.dart';
@@ -23,17 +24,45 @@ class _StrictRemote extends ReportRemoteDataSource {
   bool rejects = true;
 
   @override
-  Future<void> create(Report report, Uint8List photo) => rejects
+  Future<void> create(Report report) => rejects
       ? Future.error(
           FirebaseException(plugin: 'firestore', code: 'permission-denied'),
         )
-      : super.create(report, photo);
+      : super.create(report);
+}
+
+/// Servidor de fotos y avisos en memoria.
+class _FakeServer implements ServerApi {
+  final photos = <String, Uint8List>{};
+  Failure? failure;
+  int notices = 0;
+  int downloads = 0;
+
+  @override
+  Future<void> uploadPhoto(Report report, Uint8List photo) async {
+    if (failure != null) throw failure!;
+    photos['${report.userId}/${report.id}'] = photo;
+  }
+
+  @override
+  Future<Uint8List?> photo(Report report) async {
+    if (failure != null) throw failure!;
+    downloads++;
+    return photos['${report.userId}/${report.id}'];
+  }
+
+  @override
+  Future<void> requestNotices() async {
+    notices++;
+    if (failure != null) throw failure!;
+  }
 }
 
 void main() {
   late Directory directory;
   late FakeFirebaseFirestore firestore;
   late ReportLocalDataSource local;
+  late _FakeServer server;
   late ReportRepositoryImpl repository;
   var online = true;
 
@@ -53,13 +82,16 @@ void main() {
     online = true;
     directory = await Directory.systemTemp.createTemp('ecoalert');
     firestore = FakeFirebaseFirestore();
+    server = _FakeServer();
     local = await ReportLocalDataSource.open(
       inMemoryDatabasePath,
       factory: databaseFactoryFfi,
     );
     repository = ReportRepositoryImpl(
       remote: ReportRemoteDataSource(firestore),
+      server: server,
       local: local,
+      photoCache: Directory('${directory.path}/fotos'),
       photoDirectory: Directory('${directory.path}/pendientes'),
       isOnline: () async => online,
       describePlace: (location) async => Place(
@@ -78,9 +110,58 @@ void main() {
     expect(await repository.submit(draft('r1')), isTrue);
     final saved = await firestore.doc('reports/r1').get();
     expect(saved['status'], 'pendiente');
-    expect((await firestore.doc('reportPhotos/r1').get()).exists, isTrue);
+    expect(server.photos.keys, ['ana/r1']);
+    expect(server.notices, 1);
     expect(await local.pending(), isEmpty);
     expect(await repository.loadPhoto(buildReport()), isNotNull);
+  });
+
+  test('sin la foto en el servidor no publica el reporte', () async {
+    server.failure = const NetworkFailure();
+    expect(await repository.submit(draft('r1')), isFalse);
+    expect((await firestore.doc('reports/r1').get()).exists, isFalse);
+    expect(await local.pending(), hasLength(1));
+
+    server.failure = null;
+    expect(await repository.syncPending('ana'), 1);
+    expect((await firestore.doc('reports/r1').get()).exists, isTrue);
+  });
+
+  test('una foto rechazada informa el error y no queda en cola', () async {
+    server.failure = const Failure('La foto es demasiado grande.');
+    await expectLater(repository.submit(draft('r1')), throwsA(isA<Failure>()));
+    expect(await local.pending(), isEmpty);
+  });
+
+  test('descarga cada foto una vez y la conserva sin conexión', () async {
+    server.photos['ana/r1'] = Uint8List.fromList([1, 2, 3]);
+    expect(await repository.loadPhoto(buildReport()), [1, 2, 3]);
+
+    // Otra apertura de la app, con la memoria vacía y sin red.
+    server.failure = const NetworkFailure();
+    final reopened = ReportRepositoryImpl(
+      remote: ReportRemoteDataSource(firestore),
+      server: server,
+      local: local,
+      photoDirectory: Directory('${directory.path}/pendientes'),
+      photoCache: Directory('${directory.path}/fotos'),
+    );
+    expect(await reopened.loadPhoto(buildReport()), [1, 2, 3]);
+    expect(await reopened.loadPhoto(buildReport(id: 'r2')), isNull);
+    expect(server.downloads, 1);
+  });
+
+  test('un fallo al pedir los avisos no deshace el cambio', () async {
+    await repository.submit(draft('r1'));
+    server.failure = const NetworkFailure();
+    await repository.changeStatus(
+      report: buildReport(),
+      status: ReportStatus.enAtencion,
+      note: '',
+    );
+    await pumpEventQueue();
+    expect(server.notices, 2);
+    expect((await firestore.doc('reports/r1').get())['status'], 'enAtencion');
   });
 
   test('sin conexión guarda en SQLite y envía al recuperarla', () async {
@@ -173,7 +254,9 @@ void main() {
       photos = Directory('${directory.path}/pendientes');
       repository = ReportRepositoryImpl(
         remote: remote,
+        server: server,
         local: local,
+        photoCache: Directory('${directory.path}/fotos'),
         photoDirectory: photos,
         isOnline: () async => online,
       );

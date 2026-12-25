@@ -14,13 +14,16 @@ import '../../domain/repositories/report_repository.dart';
 import '../datasources/device/photo_compressor.dart';
 import '../datasources/local/report_local_data_source.dart';
 import '../datasources/remote/report_remote_data_source.dart';
+import '../datasources/remote/server_api.dart';
 
-/// Coordina Firestore con la copia y la cola de envíos de SQLite.
+/// Coordina Firestore y el servidor de fotos con la cola de envíos de SQLite.
 class ReportRepositoryImpl implements ReportRepository {
   ReportRepositoryImpl({
     required this._remote,
+    required this._server,
     required this._local,
     required this.photoDirectory,
+    required this.photoCache,
     this.compressor = const PhotoCompressor(),
     Future<bool> Function()? isOnline,
     this.describePlace,
@@ -28,8 +31,14 @@ class ReportRepositoryImpl implements ReportRepository {
   }) : _isOnline = isOnline ?? _alwaysOnline;
 
   final ReportRemoteDataSource _remote;
+  final ServerApi _server;
   final ReportLocalDataSource _local;
+
+  /// Fotos de los reportes por enviar.
   final Directory photoDirectory;
+
+  /// Fotos descargadas. El sistema puede vaciarla.
+  final Directory photoCache;
   final PhotoCompressor compressor;
   final Duration timeout;
   final Future<bool> Function() _isOnline;
@@ -177,10 +186,14 @@ class ReportRepositoryImpl implements ReportRepository {
     try {
       if (!await _remote.exists(report.id).timeout(timeout)) {
         final photo = await File(report.localPhotoPath!).readAsBytes();
-        await _remote.create(await _located(report), photo).timeout(timeout);
-        _photos[report.id] = photo;
+        // La foto va primero: un reporte publicado siempre tiene la suya.
+        await _server.uploadPhoto(report, photo);
+        await _remote.create(await _located(report)).timeout(timeout);
+        await _keepPhoto(report.id, photo);
       }
     } on TimeoutException {
+      return false;
+    } on NetworkFailure {
       return false;
     } on FirebaseException catch (error) {
       if (error.code == 'permission-denied') {
@@ -191,7 +204,17 @@ class ReportRepositoryImpl implements ReportRepository {
       throw const Failure('La foto del reporte ya no está en el teléfono.');
     }
     await _remove(report);
+    unawaited(_requestNotices());
     return true;
+  }
+
+  /// Si falla, el servidor atiende los avisos en su revisión periódica.
+  Future<void> _requestNotices() async {
+    try {
+      await _server.requestNotices();
+    } on Failure {
+      // El reporte o el cambio ya están guardados.
+    }
   }
 
   Future<Report> _located(Report report) async {
@@ -209,13 +232,37 @@ class ReportRepositoryImpl implements ReportRepository {
       final file = File(report.localPhotoPath!);
       if (await file.exists()) return file.readAsBytes();
     }
+    final saved = _cached(report.id);
+    if (await saved.exists()) {
+      return _remember(report.id, await saved.readAsBytes());
+    }
     try {
-      final photo = await _remote.photo(report.id);
-      if (photo == null) return null;
-      if (_photos.length >= 40) _photos.remove(_photos.keys.first);
-      return _photos[report.id] = photo;
-    } on FirebaseException {
+      final photo = await _server.photo(report);
+      if (photo != null) await _keepPhoto(report.id, photo);
+      return photo;
+    } on Failure {
       return null;
+    }
+  }
+
+  File _cached(String id) => File(p.join(photoCache.path, '$id.jpg'));
+
+  Uint8List _remember(String id, Uint8List photo) {
+    if (_photos.length >= 40) _photos.remove(_photos.keys.first);
+    return _photos[id] = photo;
+  }
+
+  /// Las fotos no cambian: se descargan una sola vez.
+  Future<void> _keepPhoto(String id, Uint8List photo) async {
+    _remember(id, photo);
+    try {
+      await photoCache.create(recursive: true);
+      // El cambio de nombre evita dejar una foto a medias.
+      final part = File('${_cached(id).path}.tmp');
+      await part.writeAsBytes(photo, flush: true);
+      await part.rename(_cached(id).path);
+    } on FileSystemException {
+      // Sin espacio, la foto se descarga otra vez cuando haga falta.
     }
   }
 
@@ -229,6 +276,7 @@ class ReportRepositoryImpl implements ReportRepository {
     final change = StatusChange(status: status, at: DateTime.now(), note: note);
     try {
       await _remote.changeStatus(report, change).timeout(timeout);
+      unawaited(_requestNotices());
     } on TimeoutException {
       throw const NetworkFailure();
     } on FirebaseException catch (error) {

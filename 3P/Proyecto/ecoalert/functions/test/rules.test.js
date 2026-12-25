@@ -8,7 +8,6 @@ import {
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  Bytes,
   collection,
   doc,
   GeoPoint,
@@ -17,7 +16,6 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
-  writeBatch,
 } from 'firebase/firestore';
 
 let env;
@@ -39,16 +37,7 @@ const report = (userId, changes = {}) => ({
   ...changes,
 });
 const as = (uid) => env.authenticatedContext(uid, { email: `${uid}@test.ec` }).firestore();
-const send = (db, id, data, bytes = 10) => {
-  const batch = writeBatch(db);
-  batch.set(doc(db, 'reports', id), data);
-  batch.set(doc(db, 'reportPhotos', id), {
-    userId: data.userId,
-    bytes: Bytes.fromUint8Array(new Uint8Array(bytes)),
-    createdAt: at,
-  });
-  return batch.commit();
-};
+const send = (db, id, data) => setDoc(doc(db, 'reports', id), data);
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -72,14 +61,12 @@ test('sin sesión no se leen reportes', async () => {
   await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'reports')));
 });
 
-test('un ciudadano envía un reporte con foto', async () => {
+test('un ciudadano envía un reporte', async () => {
   await assertSucceeds(send(as('ana'), 'nuevo', report('ana')));
-  await assertSucceeds(getDoc(doc(as('ana'), 'reportPhotos/nuevo')));
 });
 
-test('se rechaza un reporte sin foto, ajeno, resuelto o con datos inválidos', async () => {
+test('se rechaza un reporte ajeno, resuelto o con datos inválidos', async () => {
   const db = as('ana');
-  await assertFails(setDoc(doc(db, 'reports/sinfoto'), report('ana')));
   await assertFails(send(db, 'a', report('otro')));
   await assertFails(send(db, 'b', report('ana', { status: 'resuelto' })));
   await assertFails(send(db, 'c', report('ana', { categories: [] })));
@@ -119,8 +106,9 @@ test('el administrador no altera el historial ni envía cambios mal formados', a
   await assertSucceeds(change([first, next]));
 });
 
-test('se rechaza una foto mayor a 512 KB', async () => {
-  await assertFails(send(as('ana'), 'grande', report('ana'), 513 * 1024));
+test('Firestore ya no recibe fotografías', async () => {
+  const photo = { userId: 'ana', bytes: 'x', createdAt: at };
+  await assertFails(setDoc(doc(as('ana'), 'reportPhotos/r1'), photo));
 });
 
 test('nadie se asigna el rol de administrador', async () => {

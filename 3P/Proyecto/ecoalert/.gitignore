@@ -54,3 +54,8 @@ firebase-debug.log
 firestore-debug.log
 ui-debug.log
 functions/node_modules/
+
+# Neon: enlace, variables y fotos del servidor local
+functions/.neon
+functions/.env*
+functions/.fotos/

@@ -2,9 +2,9 @@
  * Datos de demostración para los emuladores locales.
  *
  * Solo funciona contra los emuladores: node scripts/seed-emulator.js [carpeta]
- * La carpeta opcional contiene fotos JPG para los reportes.
+ * La carpeta opcional contiene fotos JPG, que se copian al servidor local.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080';
@@ -30,7 +30,7 @@ for (const { uid, email, name, role } of people) {
 const folder = process.argv[2];
 const photos = folder && existsSync(folder)
   ? readdirSync(folder).filter((file) => /\.jpe?g$/i.test(file)).sort()
-      .map((file) => readFileSync(join(folder, file)))
+      .map((file) => join(folder, file))
   : [];
 
 const flow = ['pendiente', 'enAtencion', 'resuelto'];
@@ -65,9 +65,9 @@ for (const [index, place] of places.entries()) {
     })),
   });
   if (photos.length > 0) {
-    await db.doc(`reportPhotos/${id}`).set({
-      userId, bytes: photos[index % photos.length], createdAt: stamp(0),
-    });
+    const target = join(import.meta.dirname, '../.fotos', userId);
+    mkdirSync(target, { recursive: true });
+    copyFileSync(photos[index % photos.length], join(target, `${id}.jpg`));
   }
 }
 console.log(`${people.length} cuentas y ${places.length} reportes de demostración.`);

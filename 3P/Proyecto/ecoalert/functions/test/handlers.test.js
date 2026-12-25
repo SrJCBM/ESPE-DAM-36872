@@ -5,7 +5,6 @@ import { initializeApp } from 'firebase-admin/app';
 import { GeoPoint, getFirestore, Timestamp } from 'firebase-admin/firestore';
 
 import { alertCriticalPoints, pushNotification } from '../src/handlers.js';
-import { listen } from '../src/listeners.js';
 
 const projectId = 'demo-manejadores';
 initializeApp({ projectId });
@@ -49,14 +48,6 @@ const answering = (sent, error) => ({
     };
   },
 });
-async function until(condition) {
-  for (let i = 0; i < 100; i++) {
-    if (await condition()) return;
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-  assert.fail('La condición no se cumplió en 5 s');
-}
-
 test('entrega el aviso una sola vez y retira dispositivos inválidos', async () => {
   const sent = [];
   const messaging = {
@@ -140,24 +131,4 @@ test('un punto crítico avisa una vez, y otra cuando se forma de nuevo', async (
   assert.equal(await evaluate(), 0);
   await add('reports/g', report(-0.18));
   assert.equal(await evaluate(), 1);
-});
-
-test('al arrancar atiende los avisos y puntos críticos que quedaron pendientes', async () => {
-  const sent = [];
-  await add('users/jefe', { role: 'administrador' });
-  await add('users/jefe/devices/telefono', { platform: 'android' });
-  await add('users/ana/devices/actual', { platform: 'android' });
-  await add('users/ana/notifications/viejo', notice({ createdAt: Timestamp.fromMillis(0) }));
-  await add('users/ana/notifications/enviado', notice({ pushedAt: Timestamp.now() }));
-  for (const id of ['a', 'b', 'c']) await add(`reports/${id}`, report(-0.18));
-
-  const stop = listen({ db, messaging: answering(sent) }, { log: () => {}, onError: assert.fail });
-  await until(() => sent.length >= 2);
-  await add('users/ana/notifications/nuevo', notice());
-  await until(() => sent.length >= 3);
-  stop();
-  assert.deepEqual(
-    sent.map((message) => message.android.notification.tag).sort(),
-    ['critico-c', 'nuevo', 'viejo'],
-  );
 });

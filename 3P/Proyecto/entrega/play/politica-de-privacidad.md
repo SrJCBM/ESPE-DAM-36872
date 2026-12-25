@@ -23,8 +23,8 @@ La cámara y la ubicación se usan con la aplicación abierta. Las imágenes de 
 ## Servicios externos
 
 - **Firebase (Google):** cuentas, base de datos y avisos.
+- **Neon:** guarda las fotos en un almacenamiento privado y procesa los avisos. Sus servidores están en Estados Unidos.
 - **OpenStreetMap y Nominatim:** reciben las coordenadas consultadas para mostrar el mapa y la dirección.
-- **Google Fonts:** descarga de la tipografía.
 
 Los datos no se venden ni se usan para publicidad.
 

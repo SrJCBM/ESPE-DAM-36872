@@ -36,7 +36,7 @@ Los datos viajan cifrados. La eliminación se solicita por correo.
 
 1. Crear la cuenta de Google Play Console, con pago único y verificación de identidad.
 2. Crear la aplicación con el identificador `ec.edu.espe.ecoalert`.
-3. Subir `EcoAlert-1.0.0.aab` a una prueba cerrada.
+3. Subir `EcoAlert-1.1.0.aab` a una prueba cerrada.
 4. Completar la ficha, la seguridad de los datos y la clasificación de contenido.
 5. Mantener 12 verificadores inscritos durante 14 días seguidos. Es un requisito para las cuentas personales creadas después del 13 de noviembre de 2023.
 6. Solicitar el acceso a producción.

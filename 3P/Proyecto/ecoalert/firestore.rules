@@ -104,25 +104,14 @@ service cloud.firestore {
       }
 
       allow read: if signedIn();
-      allow create: if signedIn()
-        && validReport(request.resource.data)
-        && existsAfter(/databases/$(database)/documents/reportPhotos/$(reportId));
+      // La foto se guarda antes en el servidor de Neon.
+      allow create: if signedIn() && validReport(request.resource.data);
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'updatedAt', 'history'])
         && nextStatus(resource.data.status, request.resource.data.status)
         && request.resource.data.updatedAt is timestamp
         && addsStep(resource.data.history, request.resource.data.history, request.resource.data.status);
-    }
-
-    match /reportPhotos/{reportId} {
-      allow get: if signedIn();
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['userId', 'bytes', 'createdAt'])
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.bytes is bytes
-        && request.resource.data.bytes.size() <= 512 * 1024
-        && getAfter(/databases/$(database)/documents/reports/$(reportId)).data.userId == request.auth.uid;
     }
   }
 }

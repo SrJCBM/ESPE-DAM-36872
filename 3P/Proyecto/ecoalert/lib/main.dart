@@ -20,6 +20,7 @@ import 'data/datasources/device/litert_waste_detector.dart';
 import 'data/datasources/local/report_local_data_source.dart';
 import 'data/datasources/remote/geocoding_api.dart';
 import 'data/datasources/remote/report_remote_data_source.dart';
+import 'data/datasources/remote/server_api.dart';
 import 'data/repositories/device_location_repository.dart';
 import 'data/repositories/firebase_auth_repository.dart';
 import 'data/repositories/firebase_notification_repository.dart';
@@ -64,11 +65,16 @@ Future<void> main() async {
     p.join(await getDatabasesPath(), 'ecoalert.db'),
   );
   final documents = await getApplicationDocumentsDirectory();
+  final cache = await getApplicationCacheDirectory();
   final locations = DeviceLocationRepository(GeocodingApi());
   final reports = ReportRepositoryImpl(
     remote: ReportRemoteDataSource(firestore),
+    server: ServerApi(
+      () async => FirebaseAuth.instance.currentUser?.getIdToken(),
+    ),
     local: local,
     photoDirectory: Directory(p.join(documents.path, 'pendientes')),
+    photoCache: Directory(p.join(cache.path, 'fotos')),
     isOnline: () async => isOnline(await connectivity.checkConnectivity()),
     describePlace: locations.describe,
   );
