@@ -60,10 +60,11 @@ abstract final class YoloCodec {
   /// Confianza mínima de cada categoría en la vista en vivo.
   ///
   /// Se eligieron con las fotos de validación del modelo, no con las del
-  /// examen. Hay que volver a calcularlas si cambia el modelo.
+  /// examen. Hay que volver a calcularlas si cambia el modelo. Plástico y papel
+  /// piden 0,30 para reducir los avisos en calles sin basura.
   static const thresholds = {
-    WasteCategory.plastico: 0.125,
-    WasteCategory.papel: 0.125,
+    WasteCategory.plastico: 0.30,
+    WasteCategory.papel: 0.30,
     WasteCategory.vidrio: 0.475,
     WasteCategory.otros: 0.35,
     WasteCategory.organico: 0.325,

@@ -232,7 +232,13 @@ class _CaptureViewState extends State<CaptureView> with WidgetsBindingObserver {
                     if (!hasPhoto)
                       Align(
                         alignment: Alignment.bottomCenter,
-                        child: _controls(),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_camera != null) _CloserHint(model),
+                            _controls(),
+                          ],
+                        ),
                       ),
                   ],
                 ),
@@ -417,13 +423,61 @@ class _LivePreview extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 CameraPreview(camera),
-                DetectionOverlay(detections: detections),
+                DetectionOverlay(
+                  detections: detections,
+                  crop: EdgeInsets.symmetric(
+                    horizontal: (fitted.width - area.width) / 2,
+                    vertical: (fitted.height - area.height) / 2,
+                  ),
+                ),
               ],
             ),
           ),
         ),
       );
     },
+  );
+}
+
+/// Consejo sobre la cámara cuando el residuo se ve pequeño.
+class _CloserHint extends StatelessWidget {
+  const _CloserHint(this.model);
+
+  final CaptureViewModel model;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: const Duration(milliseconds: 250),
+    child: !model.shouldMoveCloser
+        ? const SizedBox.shrink()
+        : Semantics(
+            liveRegion: true,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              decoration: BoxDecoration(
+                color: const Color(0xD90B1220),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    LucideIcons.zoomIn,
+                    size: 16,
+                    color: Color(0xFF86EFAC),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'Acércate al residuo',
+                      style: Theme.of(context).textTheme.labelMedium
+                          ?.copyWith(color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
   );
 }
 

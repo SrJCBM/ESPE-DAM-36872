@@ -77,8 +77,8 @@ void main() {
         letterbox(640, 640),
       ).map((d) => d.category).toList();
 
-      expect(found(0.05), isEmpty);
-      expect(found(0.2), [WasteCategory.plastico, WasteCategory.papel]);
+      expect(found(0.25), isEmpty);
+      expect(found(0.32), [WasteCategory.plastico, WasteCategory.papel]);
       expect(found(0.4), isNot(contains(WasteCategory.vidrio)));
       expect(found(0.6), containsAll(WasteCategory.values));
     });

@@ -80,6 +80,7 @@ La firma usa `android/key.properties` y `android/ecoalert-upload.jks`. No se sub
 ## Límites
 
 - El detector acierta más de cerca (F1 por foto de 0,91) que en escenas de calle: 0,80 en 81 fotos de Ecuador y 0,67 en 497 de otros lugares. En la calle todavía omite los restos orgánicos y casi todo el vidrio. La persona puede corregir las categorías antes de enviar.
+- La vista en vivo pide más confianza que la foto para reducir los avisos falsos: bajaron del 28 % al 8 % en 101 recortes de calle sin basura. A cambio, reconoce el 60 % de las categorías y no el 66 %.
 - El rol de administrador se asigna con `npm run admin --prefix functions`.
 
 ## Créditos

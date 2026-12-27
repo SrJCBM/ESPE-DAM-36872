@@ -28,6 +28,9 @@ class ReportDraft {
 class CaptureViewModel extends ChangeNotifier {
   CaptureViewModel(this._detector, this._locations);
 
+  /// Por debajo de esta parte de la imagen el detector acierta menos.
+  static const _minimumCoverage = 0.10;
+
   final WasteDetector _detector;
   final LocationRepository _locations;
 
@@ -38,6 +41,8 @@ class CaptureViewModel extends ChangeNotifier {
   String? _locationError;
   String? _error;
   bool _isAnalyzing = false;
+  DetectionResult? _lastFrame;
+  bool _isFar = false;
   int _analyses = 0;
   bool _isDisposed = false;
 
@@ -52,6 +57,9 @@ class CaptureViewModel extends ChangeNotifier {
 
   /// `true` si hay cajas que dibujar sobre la foto.
   bool get showsDetections => hasPhoto && _result.detections.isNotEmpty;
+
+  /// `true` si el residuo se ve pequeño o no se reconoce.
+  bool get shouldMoveCloser => _isFar && !_isAnalyzing;
   bool get canContinue => hasPhoto && !_isAnalyzing && _categories.isNotEmpty;
 
   Future<void> start() async {
@@ -84,11 +92,37 @@ class CaptureViewModel extends ChangeNotifier {
       final result = await _detector.detectFrame(frame);
       // La foto pudo tomarse mientras el cuadro se analizaba.
       if (result == null || hasPhoto || _isAnalyzing) return;
-      _result = result;
+      _showFrame(result);
       _notify();
     } on Failure {
       // Un cuadro perdido no interrumpe la vista en vivo.
     }
+  }
+
+  /// Muestra solo lo que se repite en dos cuadros seguidos, porque un acierto
+  /// aislado suele ser un error.
+  void _showFrame(DetectionResult frame) {
+    final previous = _lastFrame;
+    _lastFrame = frame;
+    final repeated = previous?.categories ?? const {};
+    _result = DetectionResult(
+      detections: [
+        for (final detection in frame.detections)
+          if (repeated.contains(detection.category)) detection,
+      ],
+      aspectRatio: frame.aspectRatio,
+      elapsed: frame.elapsed,
+    );
+    if (previous != null && _seemsFar(previous) == _seemsFar(frame)) {
+      _isFar = _seemsFar(frame);
+    }
+  }
+
+  bool _seemsFar(DetectionResult result) => result.coverage < _minimumCoverage;
+
+  void _resetFrames() {
+    _lastFrame = null;
+    _isFar = false;
   }
 
   Future<void> analyzePhoto(String path) async {
@@ -97,6 +131,7 @@ class CaptureViewModel extends ChangeNotifier {
     _error = null;
     _result = DetectionResult.empty;
     _categories = {};
+    _resetFrames();
     _notify();
     // Al repetir la foto, el análisis anterior puede terminar después.
     final analysis = ++_analyses;
@@ -106,6 +141,7 @@ class CaptureViewModel extends ChangeNotifier {
       if (!isCurrent()) return;
       _result = result;
       _categories = {...result.categories};
+      _isFar = _seemsFar(result);
     } on Failure catch (failure) {
       if (isCurrent()) _error = failure.message;
     } on Exception {
@@ -131,6 +167,7 @@ class CaptureViewModel extends ChangeNotifier {
     _result = DetectionResult.empty;
     _categories = {};
     _error = null;
+    _resetFrames();
     _notify();
   }
 

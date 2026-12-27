@@ -66,12 +66,13 @@ class CaptureSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(
-              count == 0 && !model.isAnalyzing
-                  ? 'Elige tú los tipos de residuo que ves.'
-                  : 'Toca una categoría para corregir la clasificación.',
-              style: text.bodySmall,
-            ),
+            Text(switch (model) {
+              CaptureViewModel(isAnalyzing: false) when count == 0 =>
+                'Elige tú los tipos de residuo, o acércate y repite la foto.',
+              CaptureViewModel(shouldMoveCloser: true) =>
+                'Se ve lejos: corrige las categorías, o acércate y repite.',
+              _ => 'Toca una categoría para corregir la clasificación.',
+            }, style: text.bodySmall),
             const SizedBox(height: 14),
             if (model.isAnalyzing)
               const LinearProgressIndicator()

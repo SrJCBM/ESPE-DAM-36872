@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'waste_category.dart';
 
 /// Caja en coordenadas normalizadas (0 a 1) respecto de la imagen.
@@ -57,6 +59,20 @@ class DetectionResult {
   Set<WasteCategory> get categories => {
     for (final detection in detections) detection.category,
   };
+
+  /// Parte de la imagen que ocupa la zona con residuos, de 0 a 1.
+  ///
+  /// Un montón cuenta entero, aunque cada caja sea pequeña.
+  double get coverage {
+    if (detections.isEmpty) return 0;
+    final boxes = detections.map((detection) => detection.box);
+    return BoundingBox(
+      boxes.map((box) => box.left).reduce(math.min),
+      boxes.map((box) => box.top).reduce(math.min),
+      boxes.map((box) => box.right).reduce(math.max),
+      boxes.map((box) => box.bottom).reduce(math.max),
+    ).area;
+  }
 
   double get averageConfidence => detections.isEmpty
       ? 0

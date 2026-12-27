@@ -238,7 +238,7 @@ Hardware & Cámara y Geolocator & Fotografía, vista en vivo y posición \\
 Mapa & OpenStreetMap con flutter\_map & Incidencias y puntos críticos \\
 Visión artificial & YOLO11s con LiteRT & Detección dentro del teléfono \\
 Control de versiones & Git y GitHub & Historial del código y de los informes \\
-Distribución & Firebase App Distribution & Versión 1.2.0 del APK firmado \\\bottomrule
+Distribución & Firebase App Distribution & Versión 1.2.1 del APK firmado \\\bottomrule
 \end{tabular}
 \notatabla{El servicio Nominatim se consultó una vez por reporte o búsqueda, conforme a su política de uso \citep{nominatim}.}
 \end{table}
@@ -248,7 +248,7 @@ La detección partió del modelo preentrenado YOLO11s \citep{ultralytics}. El gr
 
 El ajuste produjo dos modelos: uno con entrada de 640 píxeles y otro de 960. Ambos se convirtieron al formato de LiteRT con pesos de 8 bits, en archivos de 9,9 y 10,0 MB. La vista en vivo usó el primero. Cada fotografía pasó por los dos, y la aplicación promedió sus confianzas. LiteRT ejecutó la inferencia en el dispositivo \citep{litert}, por lo que la vista en vivo de la cámara no se envió a ningún servidor.
 
-Los modelos entregaron seis materiales y la aplicación los agrupó en las cinco categorías del proyecto: metal y objetos voluminosos pasaron a la categoría Otros. Cada categoría tuvo su propia confianza mínima, elegida con fotografías de validación. Debido a los errores de clasificación, la pantalla de revisión permitió la corrección de las categorías antes del envío.
+Los modelos entregaron seis materiales y la aplicación los agrupó en las cinco categorías del proyecto: metal y objetos voluminosos pasaron a la categoría Otros. Cada categoría tuvo su propia confianza mínima, elegida con fotografías de validación. En la vista en vivo, el plástico y el papel requirieron una confianza del 30\,\%, y la aplicación mostró las categorías presentes en dos cuadros seguidos. Cuando los residuos ocuparon menos del 10\,\% de la imagen, o no se reconoció ninguno, un mensaje pidió a la persona que se acercara. Debido a los errores de clasificación, la pantalla de revisión permitió la corrección de las categorías antes del envío.
 
 \subsection{Servidor de fotografías y avisos}
 La función de Neon recibió las peticiones de la aplicación con el token de Firebase Authentication y lo verificó antes de cada operación. El autor subió la fotografía a un bucket privado, y las personas con sesión la consultaron a través de la función. La aplicación guardó la fotografía antes que el reporte, de modo que cada reporte publicado contó con la suya.
@@ -342,7 +342,7 @@ Luego del acceso se abrió el mapa. La Figura~\ref{fig:consulta} reunió las tre
 
 \trespantallas{04-mapa}{12-sectores}{13-perfil}{Mapa, estadísticas por sector y perfil}{fig:consulta}{El mapa agrupó los reportes cercanos y mostró el total de cada estado.}
 
-El registro de un reporte ocupó tres pantallas. En la Figura~\ref{fig:reporte} se observaron la cámara, la revisión de las categorías detectadas y la confirmación con la dirección obtenida de Nominatim. Cuando el GPS no respondió, la persona eligió el punto en un mapa.
+El registro de un reporte ocupó tres pantallas. En la Figura~\ref{fig:reporte} se observaron la cámara, la revisión de las categorías detectadas y la confirmación con la dirección obtenida de Nominatim. Las etiquetas de la fotografía se ubicaron sin superponerse, y una caja sin espacio conservó solo su color. Cuando el GPS no respondió, la persona eligió el punto en un mapa.
 
 \trespantallas{05-camara}{06-revisar}{07-confirmar}{Captura, detección y confirmación}{fig:reporte}{La primera pantalla mostró la escena virtual del emulador, donde el modelo confundió un mueble con papel; la segunda, una fotografía de Cuenca, de \citet{vasco2025}, con licencia CC BY-SA 4.0.}
 
@@ -360,17 +360,17 @@ Por último, se comprobó el registro sin conexión. La Figura~\ref{fig:conexion
 
 \section{Evidencia de pruebas}
 \subsection{Pruebas automatizadas}
-La verificación combinó pruebas en cuatro niveles. La Tabla~\ref{tab:pruebas} registró 99 pruebas aprobadas y ninguna fallida en la ejecución del 27 de diciembre de 2026. El análisis estático de Flutter terminó sin incidencias.
+La verificación combinó pruebas en cuatro niveles. La Tabla~\ref{tab:pruebas} registró 107 pruebas aprobadas y ninguna fallida en la ejecución del 27 de diciembre de 2026. El análisis estático de Flutter terminó sin incidencias.
 
 \begin{table}[H]
 \caption{Resultados de las pruebas automatizadas}\label{tab:pruebas}
 \begin{tabular}{@{}P{3.6cm}P{8.4cm}P{1.4cm}P{1.4cm}@{}}\toprule
 Nivel & Comportamiento comprobado & Total & Fallos \\\midrule
 Unitarias & Validaciones, orden de estados, puntos críticos, estadísticas, lectura del modelo, compresión, API REST, GPS, cliente del servidor, avisos nuevos y cola en SQLite & 53 & 0 \\
-Interfaz & Acceso, registro, pestañas, permisos por rol, punto en el mapa, cámara, avisos, regreso al mapa y texto ampliado al 160\,\% & 22 & 0 \\
+Interfaz & Acceso, registro, pestañas, permisos por rol, punto en el mapa, cámara, vista en vivo, etiquetas de detección, avisos, regreso al mapa y texto ampliado al 160\,\% & 30 & 0 \\
 Reglas y servidor & Permisos y formato de los datos en Firestore, sesión, formato y límite de la fotografía, entrega de avisos y alerta de punto crítico & 23 & 0 \\
 Integración & Registro, fotografía, detección, ubicación y envío en Android & 1 & 0 \\\midrule
-Total & & 99 & 0 \\\bottomrule
+Total & & 107 & 0 \\\bottomrule
 \end{tabular}
 \notatabla{Las reglas, el servidor y la integración se ejecutaron con los emuladores locales de Firebase.}
 \end{table}
@@ -394,6 +394,8 @@ Vidrio & 2 & 0 & 0 \\\bottomrule
 \end{table}
 
 El F1, que combinó aciertos, omisiones y propuestas erradas, fue de 0,80. Como referencia, una respuesta fija de plástico y papel habría obtenido 0,77 en estas fotografías, por la presencia de ambos materiales en la muestra. En 308 fotografías de residuos de cerca, el F1 fue de 0,91. Dentro del emulador Android, 19 de 20 fotografías recibieron las mismas categorías que en el computador. La diferencia restante correspondió a un puntaje cercano al mínimo.
+
+La vista en vivo se examinó por separado, en el computador. En 101 recortes de calles sin residuos etiquetados, los cambios de confianza y de cuadros seguidos redujeron los avisos falsos del 28\,\% al 8\,\%. A cambio, con la nueva confianza, las categorías reconocidas en 419 fotografías de validación bajaron del 66\,\% al 60\,\%. Este ajuste no modificó el análisis de la fotografía tomada.
 
 \subsection{Prueba con los servicios en la nube}
 Luego de las pruebas automatizadas, el flujo se repitió con los servicios de Firebase y Neon en la nube, en un segundo emulador con Android 14 y pantalla de 720 por 1280 píxeles. Se registró una cuenta y se envió un reporte. La fotografía se guardó en Neon, y los datos llegaron a Cloud Firestore. A continuación se asignó el rol de administrador a esa cuenta, y la aplicación mostró la gestión de reportes sin un nuevo acceso.
@@ -447,7 +449,7 @@ El código se auditó con el modelo Gemini Carbon High. El grupo contrastó los 
 \subsection{Instalación}
 La aplicación se compiló como APK y como paquete para Google Play, ambos con la firma del grupo. La firma del APK se comprobó con la herramienta \texttt{apksigner}, y la aplicación se instaló en un emulador Pixel 7 con Android 14 para las pruebas y las capturas. En la versión de publicación, Firebase Authentication rechazó un correo sin registro, y esta respuesta comprobó la conexión con el proyecto en la nube.
 
-Luego de estas comprobaciones, el APK se publicó como versión 1.2.0 en Firebase App Distribution. El servicio registró la versión con sus notas, y la invitación de verificadores quedó a cargo del grupo.
+Luego de estas comprobaciones, el APK se publicó como versión 1.2.1 en Firebase App Distribution. El servicio registró la versión con sus notas, y la invitación de verificadores quedó a cargo del grupo.
 
 \section{Conclusiones}
 \begin{enumerate}[leftmargin=*]
@@ -455,7 +457,7 @@ Luego de estas comprobaciones, el APK se publicó como versión 1.2.0 en Firebas
 \item Los dos modelos con LiteRT detectaron residuos dentro del teléfono y clasificaron las fotografías en las cinco categorías, con un F1 de 0,80 en 81 fotografías de calles de Ecuador. Sin embargo, el vidrio y los residuos orgánicos en la calle quedaron como límite, por lo que se mantuvo la corrección manual.
 \item La cámara, el GPS y la API de Nominatim completaron la fotografía, las coordenadas, la dirección y el sector de cada reporte. La cola en SQLite conservó los reportes creados sin conexión y los envió al recuperar la red.
 \item Cloud Firestore y sus reglas sostuvieron el paso de Pendiente a En atención y a Resuelto, con un aviso para el autor en cada cambio. El plan Spark no incluyó Cloud Storage ni Cloud Functions, y Neon cubrió ambos servicios dentro de su plan gratuito.
-\item Las 99 pruebas aprobadas y el recorrido en Android comprobaron los requisitos funcionales del proyecto. El flujo se cumplió con Firebase y Neon en la nube. La verificación se limitó a emuladores, sin teléfono físico ni publicación en Google Play.
+\item Las 107 pruebas aprobadas y el recorrido en Android comprobaron los requisitos funcionales del proyecto. El flujo se cumplió con Firebase y Neon en la nube. La verificación se limitó a emuladores, sin teléfono físico ni publicación en Google Play.
 \end{enumerate}
 
 \begin{thebibliography}{14}

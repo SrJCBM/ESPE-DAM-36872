@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:ecoalert/domain/entities/accumulation_level.dart';
 import 'package:ecoalert/domain/entities/detection.dart';
 import 'package:ecoalert/domain/entities/failure.dart';
 import 'package:ecoalert/domain/entities/geo_location.dart';
 import 'package:ecoalert/domain/entities/waste_category.dart';
+import 'package:ecoalert/domain/repositories/waste_detector.dart';
 import 'package:ecoalert/presentation/viewmodels/capture_view_model.dart';
 import 'package:ecoalert/presentation/viewmodels/confirm_report_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -151,6 +153,96 @@ void main() {
     addTearDown(model.dispose);
     await model.analyzePhoto('a.jpg');
     expect(model.showsDetections, isTrue);
+  });
+
+  group('vista en vivo', () {
+    final frame = CameraFrame(
+      width: 2,
+      height: 2,
+      y: Uint8List(4),
+      u: Uint8List(1),
+      v: Uint8List(1),
+      yRowStride: 2,
+      uvRowStride: 1,
+      uvPixelStride: 1,
+      rotationDegrees: 0,
+    );
+    DetectionResult seen(List<(WasteCategory, double)> items) =>
+        DetectionResult(
+          detections: [
+            for (final (category, size) in items)
+              Detection(
+                category: category,
+                confidence: 0.8,
+                box: BoundingBox(0.1, 0.1, 0.1 + size, 0.1 + size),
+              ),
+          ],
+          aspectRatio: 1,
+        );
+    late FakeWasteDetector detector;
+    late CaptureViewModel model;
+    setUp(() {
+      detector = FakeWasteDetector();
+      model = CaptureViewModel(detector, locations);
+      addTearDown(model.dispose);
+    });
+    Future<void> show(List<(WasteCategory, double)> items) {
+      detector.result = seen(items);
+      return model.analyzeFrame(frame);
+    }
+
+    test('solo muestra lo que aparece en dos cuadros seguidos', () async {
+      await show([(WasteCategory.papel, 0.5)]);
+      expect(model.result.detections, isEmpty);
+      await show([(WasteCategory.papel, 0.5), (WasteCategory.vidrio, 0.2)]);
+      expect(model.result.categories, {WasteCategory.papel});
+      await show([]);
+      await show([(WasteCategory.papel, 0.5)]);
+      expect(model.result.detections, isEmpty);
+    });
+
+    test('pide acercarse si el residuo se ve pequeño o no se ve', () async {
+      expect(model.shouldMoveCloser, isFalse);
+      await show([]);
+      expect(model.shouldMoveCloser, isFalse);
+      await show([]);
+      expect(model.shouldMoveCloser, isTrue);
+      await show([(WasteCategory.papel, 0.5)]);
+      await show([(WasteCategory.papel, 0.5)]);
+      expect(model.shouldMoveCloser, isFalse);
+      await show([(WasteCategory.papel, 0.1)]);
+      await show([(WasteCategory.papel, 0.1)]);
+      expect(model.shouldMoveCloser, isTrue);
+    });
+
+    test('la foto también avisa si el residuo quedó lejos', () async {
+      detector.result = seen([(WasteCategory.papel, 0.1)]);
+      await model.analyzePhoto('lejos.jpg');
+      expect(model.shouldMoveCloser, isTrue);
+      detector.result = seen([(WasteCategory.papel, 0.6)]);
+      await model.analyzePhoto('cerca.jpg');
+      expect(model.shouldMoveCloser, isFalse);
+    });
+  });
+
+  test('un montón de residuos pequeños cuenta como una sola zona', () {
+    const result = DetectionResult(
+      detections: [
+        Detection(
+          category: WasteCategory.plastico,
+          confidence: 0.8,
+          box: BoundingBox(0.1, 0.2, 0.2, 0.3),
+        ),
+        Detection(
+          category: WasteCategory.papel,
+          confidence: 0.8,
+          box: BoundingBox(0.5, 0.6, 0.6, 0.7),
+        ),
+      ],
+      aspectRatio: 1,
+    );
+    expect(result.coverage, closeTo(0.25, 1e-9));
+    expect(DetectionResult.empty.coverage, 0);
   });
 
   test('sin permiso de ubicación ofrece abrir los ajustes', () async {
