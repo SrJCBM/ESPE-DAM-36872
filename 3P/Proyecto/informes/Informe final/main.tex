@@ -65,7 +65,7 @@
  showstringspaces=false,aboveskip=12pt,belowskip=12pt}
 \newcommand{\autor}{Julio Blacio, Kerly Chuqui y Josue Guayasamin}
 \newcommand{\docente}{Doris Karina Chicaiza Angamarca}
-\newcommand{\fecha}{25 de diciembre de 2026}
+\newcommand{\fecha}{27 de diciembre de 2026}
 \definecolor{negro_suave}{rgb}{.15,.15,.15}
 \newcommand{\logoespe}{\IfFileExists{Logo.png}{\includegraphics[width=6cm]{Logo.png}}{\textbf{\LARGE ESPE}}}
 \newcommand{\logodccoportada}{\IfFileExists{DCCO.png}{\includegraphics[width=2.5cm]{DCCO.png}}{\textbf{DCCO -- ESPE}}}
@@ -144,7 +144,7 @@
 \section{Introducción}
 El informe documentó el desarrollo de \textit{EcoAlert}, una aplicación Android para el reporte de lugares con acumulación de basura. La aplicación reunió en un flujo de cuatro pasos la captura de una fotografía, la detección de residuos, el registro de la ubicación y el envío del reporte. El trabajo correspondió al proyecto 8 de la asignatura Desarrollo de Aplicaciones Móviles.
 
-La solución se construyó con Flutter y Firebase. La detección se ejecutó dentro del teléfono con un modelo preentrenado, las direcciones se obtuvieron de una API REST y los reportes se guardaron en Cloud Firestore. De esta manera, cada ciudadano consultó el estado de sus reportes y cada administrador registró el avance de la atención.
+La solución se construyó con Flutter y Firebase. La detección se ejecutó dentro del teléfono con modelos preentrenados que el grupo ajustó con fotografías de basura, las direcciones se obtuvieron de una API REST y los reportes se guardaron en Cloud Firestore. De esta manera, cada ciudadano consultó el estado de sus reportes y cada administrador registró el avance de la atención.
 
 A continuación se presentaron el problema, los objetivos y el alcance. Luego se describieron la arquitectura, la organización de carpetas y el modelo de datos. Por último, se reunieron las capturas de la aplicación, la evidencia de las pruebas y las conclusiones.
 
@@ -181,10 +181,10 @@ Sin embargo, la plataforma Firebase condicionó dos componentes. El grupo mantuv
 Componente pedido & Solución aplicada & Límite \\\midrule
 Firebase Storage & Neon Object Storage, con un bucket privado para las fotografías & El plan gratuito incluyó 5 GB de archivos y 5 GB de descarga al mes \\
 Cloud Functions & Neon Functions, con una función de Node.js para las fotografías y los avisos & La función se ejecutó en Estados Unidos, fuera de la región de Firestore \\
-Detección de residuos & Modelo preentrenado con corrección manual de categorías & El modelo confundió materiales y omitió residuos orgánicos \\
+Detección de residuos & Modelos preentrenados y ajustados por el grupo, con corrección manual de categorías & Los modelos omitieron vidrio y restos orgánicos en fotografías de calle \\
 Google Play & Paquete firmado, ficha y política de privacidad & La publicación requirió una cuenta de Play Console \\\bottomrule
 \end{tabular}
-\notatabla{El límite de la detección se observó en las pruebas con fotografías y en los datos publicados con el modelo.}
+\notatabla{El límite de la detección se observó en el examen con fotografías que se resumió en la Tabla~\ref{tab:detector}.}
 \end{table}
 
 En cuanto a la publicación, Google Play exigió a las cuentas personales creadas después del 13 de noviembre de 2023 una prueba cerrada con 12 verificadores durante 14 días seguidos \citep{playpruebas}. Debido a este requisito, el despliegue en la tienda quedó preparado y sin publicar.
@@ -238,15 +238,17 @@ Hardware & Cámara y Geolocator & Fotografía, vista en vivo y posición \\
 Mapa & OpenStreetMap con flutter\_map & Incidencias y puntos críticos \\
 Visión artificial & YOLO11s con LiteRT & Detección dentro del teléfono \\
 Control de versiones & Git y GitHub & Historial del código y de los informes \\
-Distribución & Firebase App Distribution & Versión 1.1.0 del APK firmado \\\bottomrule
+Distribución & Firebase App Distribution & Versión 1.2.0 del APK firmado \\\bottomrule
 \end{tabular}
 \notatabla{El servicio Nominatim se consultó una vez por reporte o búsqueda, conforme a su política de uso \citep{nominatim}.}
 \end{table}
 
 \subsection{Detección de residuos}
-La detección utilizó el modelo BiaEye YOLO11s, entrenado con imágenes del conjunto TACO \citep{biaeye}. El modelo se convirtió al formato de LiteRT y sus pesos se redujeron a enteros de 8 bits, con un archivo de 9,9 MB. LiteRT ejecutó la inferencia en el dispositivo \citep{litert}, por lo que la vista en vivo de la cámara no se envió a ningún servidor.
+La detección partió del modelo preentrenado YOLO11s \citep{ultralytics}. El grupo lo ajustó en Kaggle, con dos GPU T4, mediante 15\,888 imágenes de entrenamiento. Estas provinieron de TACO \citep{proenca2020}, de Malaysian Trash Annotation \citep{larm2025} y de otros conjuntos públicos, detallados en el archivo README del repositorio. El total incluyó 2400 composiciones elaboradas con recortes y 285 fotografías de basura en calles, tomadas de sitios web, en su mayoría de prensa de Ecuador. Las cajas de este último grupo se trazaron con el asistente Codex y se revisaron por muestra. Sus fotografías no se publicaron, debido a que su licencia no se verificó.
 
-El modelo entregó seis materiales y la aplicación los agrupó en las cinco categorías del proyecto: metal y objetos voluminosos pasaron a la categoría Otros. Se descartaron las detecciones con una confianza menor a 0,35. La ficha del modelo informó una precisión media (mAP50) de 0,259 para los seis materiales; por lo tanto, la pantalla de revisión permitió la corrección de las categorías antes del envío.
+El ajuste produjo dos modelos: uno con entrada de 640 píxeles y otro de 960. Ambos se convirtieron al formato de LiteRT con pesos de 8 bits, en archivos de 9,9 y 10,0 MB. La vista en vivo usó el primero. Cada fotografía pasó por los dos, y la aplicación promedió sus confianzas. LiteRT ejecutó la inferencia en el dispositivo \citep{litert}, por lo que la vista en vivo de la cámara no se envió a ningún servidor.
+
+Los modelos entregaron seis materiales y la aplicación los agrupó en las cinco categorías del proyecto: metal y objetos voluminosos pasaron a la categoría Otros. Cada categoría tuvo su propia confianza mínima, elegida con fotografías de validación. Debido a los errores de clasificación, la pantalla de revisión permitió la corrección de las categorías antes del envío.
 
 \subsection{Servidor de fotografías y avisos}
 La función de Neon recibió las peticiones de la aplicación con el token de Firebase Authentication y lo verificó antes de cada operación. El autor subió la fotografía a un bucket privado, y las personas con sesión la consultaron a través de la función. La aplicación guardó la fotografía antes que el reporte, de modo que cada reporte publicado contó con la suya.
@@ -342,7 +344,7 @@ Luego del acceso se abrió el mapa. La Figura~\ref{fig:consulta} reunió las tre
 
 El registro de un reporte ocupó tres pantallas. En la Figura~\ref{fig:reporte} se observaron la cámara, la revisión de las categorías detectadas y la confirmación con la dirección obtenida de Nominatim. Cuando el GPS no respondió, la persona eligió el punto en un mapa.
 
-\trespantallas{05-camara}{06-revisar}{07-confirmar}{Captura, detección y confirmación}{fig:reporte}{La primera pantalla mostró la escena virtual del emulador, donde el modelo confundió un televisor con papel; la segunda, una fotografía de la galería.}
+\trespantallas{05-camara}{06-revisar}{07-confirmar}{Captura, detección y confirmación}{fig:reporte}{La primera pantalla mostró la escena virtual del emulador, donde el modelo confundió un mueble con papel; la segunda, una fotografía de Cuenca, de \citet{vasco2025}, con licencia CC BY-SA 4.0.}
 
 Una vez enviado el reporte, el ciudadano consultó su avance. La Figura~\ref{fig:seguimiento} mostró la confirmación del envío, la lista de reportes y el detalle con la línea de seguimiento.
 
@@ -358,22 +360,40 @@ Por último, se comprobó el registro sin conexión. La Figura~\ref{fig:conexion
 
 \section{Evidencia de pruebas}
 \subsection{Pruebas automatizadas}
-La verificación combinó pruebas en cuatro niveles. La Tabla~\ref{tab:pruebas} registró 91 pruebas aprobadas y ninguna fallida en la ejecución del 25 de diciembre de 2026. El análisis estático de Flutter terminó sin incidencias.
+La verificación combinó pruebas en cuatro niveles. La Tabla~\ref{tab:pruebas} registró 99 pruebas aprobadas y ninguna fallida en la ejecución del 27 de diciembre de 2026. El análisis estático de Flutter terminó sin incidencias.
 
 \begin{table}[H]
 \caption{Resultados de las pruebas automatizadas}\label{tab:pruebas}
 \begin{tabular}{@{}P{3.6cm}P{8.4cm}P{1.4cm}P{1.4cm}@{}}\toprule
 Nivel & Comportamiento comprobado & Total & Fallos \\\midrule
-Unitarias & Validaciones, orden de estados, puntos críticos, estadísticas, lectura del modelo, compresión, API REST, GPS, cliente del servidor, avisos nuevos y cola en SQLite & 45 & 0 \\
+Unitarias & Validaciones, orden de estados, puntos críticos, estadísticas, lectura del modelo, compresión, API REST, GPS, cliente del servidor, avisos nuevos y cola en SQLite & 53 & 0 \\
 Interfaz & Acceso, registro, pestañas, permisos por rol, punto en el mapa, cámara, avisos, regreso al mapa y texto ampliado al 160\,\% & 22 & 0 \\
 Reglas y servidor & Permisos y formato de los datos en Firestore, sesión, formato y límite de la fotografía, entrega de avisos y alerta de punto crítico & 23 & 0 \\
 Integración & Registro, fotografía, detección, ubicación y envío en Android & 1 & 0 \\\midrule
-Total & & 91 & 0 \\\bottomrule
+Total & & 99 & 0 \\\bottomrule
 \end{tabular}
 \notatabla{Las reglas, el servidor y la integración se ejecutaron con los emuladores locales de Firebase.}
 \end{table}
 
 Las pruebas con servicios se realizaron en Firebase Local Emulator Suite, un conjunto de emuladores para el desarrollo local \citep{emuladores}. De esta forma se comprobaron las reglas sin datos de personas.
+
+\subsection{Examen del detector}
+El detector se examinó con 81 fotografías de calles de Ecuador que no participaron en el entrenamiento. Sus etiquetas también se trazaron con el asistente Codex, sin consultar al detector. En cada una se compararon las categorías propuestas por la aplicación con las etiquetadas. La Tabla~\ref{tab:detector} detalló el resultado por categoría.
+
+\begin{table}[H]
+\caption{Categorías reconocidas en 81 fotografías de calles de Ecuador}\label{tab:detector}
+\begin{tabular}{@{}P{3.6cm}P{3.8cm}P{3.8cm}P{3.6cm}@{}}\toprule
+Categoría & Fotografías que la contenían & Fotografías donde se reconoció & Propuestas erradas \\\midrule
+Plástico & 80 & 80 & 1 \\
+Papel & 51 & 36 & 7 \\
+Otros & 29 & 9 & 1 \\
+Orgánico & 16 & 0 & 1 \\
+Vidrio & 2 & 0 & 0 \\\bottomrule
+\end{tabular}
+\notatabla{El examen se ejecutó en un computador con los mismos archivos de la aplicación.}
+\end{table}
+
+El F1, que combinó aciertos, omisiones y propuestas erradas, fue de 0,80. Como referencia, una respuesta fija de plástico y papel habría obtenido 0,77 en estas fotografías, por la presencia de ambos materiales en la muestra. En 308 fotografías de residuos de cerca, el F1 fue de 0,91. Dentro del emulador Android, 19 de 20 fotografías recibieron las mismas categorías que en el computador. La diferencia restante correspondió a un puntaje cercano al mínimo.
 
 \subsection{Prueba con los servicios en la nube}
 Luego de las pruebas automatizadas, el flujo se repitió con los servicios de Firebase y Neon en la nube, en un segundo emulador con Android 14 y pantalla de 720 por 1280 píxeles. Se registró una cuenta y se envió un reporte. La fotografía se guardó en Neon, y los datos llegaron a Cloud Firestore. A continuación se asignó el rol de administrador a esa cuenta, y la aplicación mostró la gestión de reportes sin un nuevo acceso.
@@ -427,21 +447,18 @@ El código se auditó con el modelo Gemini Carbon High. El grupo contrastó los 
 \subsection{Instalación}
 La aplicación se compiló como APK y como paquete para Google Play, ambos con la firma del grupo. La firma del APK se comprobó con la herramienta \texttt{apksigner}, y la aplicación se instaló en un emulador Pixel 7 con Android 14 para las pruebas y las capturas. En la versión de publicación, Firebase Authentication rechazó un correo sin registro, y esta respuesta comprobó la conexión con el proyecto en la nube.
 
-Luego de estas comprobaciones, el APK se publicó como versión 1.1.0 en Firebase App Distribution. El servicio registró la versión con sus notas, y la invitación de verificadores quedó a cargo del grupo.
+Luego de estas comprobaciones, el APK se publicó como versión 1.2.0 en Firebase App Distribution. El servicio registró la versión con sus notas, y la invitación de verificadores quedó a cargo del grupo.
 
 \section{Conclusiones}
 \begin{enumerate}[leftmargin=*]
-\item La separación en dominio, datos y presentación permitió que las reglas se probaran sin Firebase ni interfaz. Las 45 pruebas unitarias se ejecutaron en el computador, y los componentes de Atomic Design se compartieron entre las doce pantallas.
-\item El modelo con LiteRT detectó residuos dentro del teléfono y clasificó las fotografías en las cinco categorías. Sin embargo, su precisión exigió la corrección manual, y el reconocimiento de residuos orgánicos quedó como límite de la detección.
+\item La separación en dominio, datos y presentación permitió que las reglas se probaran sin Firebase ni interfaz. Las 53 pruebas unitarias se ejecutaron en el computador, y los componentes de Atomic Design se compartieron entre las doce pantallas.
+\item Los dos modelos con LiteRT detectaron residuos dentro del teléfono y clasificaron las fotografías en las cinco categorías, con un F1 de 0,80 en 81 fotografías de calles de Ecuador. Sin embargo, el vidrio y los residuos orgánicos en la calle quedaron como límite, por lo que se mantuvo la corrección manual.
 \item La cámara, el GPS y la API de Nominatim completaron la fotografía, las coordenadas, la dirección y el sector de cada reporte. La cola en SQLite conservó los reportes creados sin conexión y los envió al recuperar la red.
 \item Cloud Firestore y sus reglas sostuvieron el paso de Pendiente a En atención y a Resuelto, con un aviso para el autor en cada cambio. El plan Spark no incluyó Cloud Storage ni Cloud Functions, y Neon cubrió ambos servicios dentro de su plan gratuito.
-\item Las 91 pruebas aprobadas y el recorrido en Android comprobaron los requisitos funcionales del proyecto. El flujo se cumplió con Firebase y Neon en la nube. La verificación se limitó a emuladores, sin teléfono físico ni publicación en Google Play.
+\item Las 99 pruebas aprobadas y el recorrido en Android comprobaron los requisitos funcionales del proyecto. El flujo se cumplió con Firebase y Neon en la nube. La verificación se limitó a emuladores, sin teléfono físico ni publicación en Google Play.
 \end{enumerate}
 
-\begin{thebibliography}{12}
-\bibitem[BiaEye(s. f.)]{biaeye}
-BiaEye. (s. f.). \textit{biaeye-yolo11s} [Modelo]. Hugging Face. Recuperado el 25 de diciembre de 2026, de \url{https://huggingface.co/raneemsadeh/biaeye-yolo11s}
-
+\begin{thebibliography}{14}
 \bibitem[Firebase(s. f.-a)]{emuladores}
 Firebase. (s. f.-a). \textit{Firebase Local Emulator Suite}. Recuperado el 25 de diciembre de 2026, de \url{https://firebase.google.com/docs/emulator-suite}
 
@@ -463,6 +480,9 @@ Google. (s. f.-b). \textit{LiteRT: High-performance on-device machine learning f
 \bibitem[Instituto Nacional de Estadística y Censos(2025)]{inec2025}
 Instituto Nacional de Estadística y Censos. (2025). \textit{Estadística de información ambiental económica en Gobiernos Autónomos Descentralizados Municipales: Gestión de residuos sólidos 2024}. \url{https://www.ecuadorencifras.gob.ec/documentos/web-inec/Encuestas_Ambientales/Municipios/2024/grs/PPT_Residuos_Solidos_GRS_2024VF.pdf}
 
+\bibitem[Larm et~al.(2025)]{larm2025}
+Larm, K. X., Yong, Q. S., Kong, W. F., Yeam, X. R., \& Khor, C. S. (2025). \textit{MTA (Malaysian Trash Annotation): In-the-wild instance segmentation dataset for waste segregation} [Conjunto de datos]. Zenodo. \url{https://doi.org/10.5281/zenodo.17862878}
+
 \bibitem[Neon(s. f.)]{neon}
 Neon. (s. f.). \textit{Neon plans}. Recuperado el 25 de diciembre de 2026, de \url{https://neon.com/docs/introduction/plans}
 
@@ -474,5 +494,11 @@ Proença, P. F., \& Simões, P. (2020). \textit{TACO: Trash annotations in conte
 
 \bibitem[Shama et~al.(2024)]{shama2024}
 Shama, F., Aziz, A., \& Deya, L. B. M. (2024). \textit{CitySolution: A complaining task distributive mobile application for smart city corporation using deep learning}. arXiv. \url{https://arxiv.org/abs/2410.12882}
+
+\bibitem[Ultralytics(s. f.)]{ultralytics}
+Ultralytics. (s. f.). \textit{Ultralytics YOLO11}. Recuperado el 27 de diciembre de 2026, de \url{https://docs.ultralytics.com/models/yolo11/}
+
+\bibitem[Vasco(2025)]{vasco2025}
+Vasco, M. (2025). \textit{Street art and waste on Coronel Talbot and Gran Colombia, Cuenca} [Fotografía]. Wikimedia Commons. \url{https://commons.wikimedia.org/wiki/File:Street_art_and_waste_on_Coronel_Talbot_and_Gran_Colombia,_Cuenca.jpg}
 \end{thebibliography}
 \end{document}

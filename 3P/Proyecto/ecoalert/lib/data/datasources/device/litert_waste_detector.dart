@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
-import 'package:flutter_litert/flutter_litert.dart' hide CameraFrame;
+import 'package:flutter_litert/flutter_litert.dart' hide CameraFrame, Detection;
 
 import '../../../domain/entities/detection.dart';
 import '../../../domain/entities/failure.dart';
@@ -12,14 +13,14 @@ import 'yolo_codec.dart';
 
 /// Detector YOLO11 que corre con LiteRT en un isolate propio.
 ///
-/// El isolate conserva el intérprete abierto, así que la interfaz no se
+/// La vista en vivo usa un modelo. Las fotos pasan además por otro de más
+/// resolución y se promedian los dos resultados.
+/// El isolate conserva los intérpretes abiertos, así que la interfaz no se
 /// bloquea durante la conversión del cuadro ni durante la inferencia.
 class LiteRtWasteDetector implements WasteDetector {
-  LiteRtWasteDetector({this.assetPath = defaultAsset});
+  static const _liveAsset = 'assets/models/residuos_yolo11s_int8.tflite';
+  static const _detailAsset = 'assets/models/residuos_yolo11s_960_int8.tflite';
 
-  static const defaultAsset = 'assets/models/residuos_yolo11s_int8.tflite';
-
-  final String assetPath;
   final _pending = <int, Completer<DetectionResult>>{};
 
   Future<SendPort>? _worker;
@@ -70,11 +71,7 @@ class LiteRtWasteDetector implements WasteDetector {
   });
 
   Future<SendPort> _spawn() async {
-    final asset = await rootBundle.load(assetPath);
-    final model = asset.buffer.asUint8List(
-      asset.offsetInBytes,
-      asset.lengthInBytes,
-    );
+    final models = (await _load(_liveAsset), await _load(_detailAsset));
     final ready = Completer<SendPort>();
     final responses = _responses = ReceivePort();
     responses.listen((message) {
@@ -98,12 +95,17 @@ class LiteRtWasteDetector implements WasteDetector {
     });
     _isolate = await Isolate.spawn(
       _run,
-      (responses.sendPort, model),
+      (responses.sendPort, models),
       onError: responses.sendPort,
       onExit: responses.sendPort,
       debugName: 'detector-residuos',
     );
     return ready.future;
+  }
+
+  static Future<Uint8List> _load(String path) async {
+    final asset = await rootBundle.load(path);
+    return asset.buffer.asUint8List(asset.offsetInBytes, asset.lengthInBytes);
   }
 
   void _failPending() {
@@ -113,30 +115,41 @@ class LiteRtWasteDetector implements WasteDetector {
     _pending.clear();
   }
 
-  static void _run((SendPort, Uint8List) setup) {
-    final (responses, model) = setup;
-    final interpreter = Interpreter.fromBuffer(
-      model,
-      options: InterpreterOptions()..threads = 4,
-    )..allocateTensors();
+  static void _run((SendPort, (Uint8List, Uint8List)) setup) {
+    final (responses, (liveModel, detailModel)) = setup;
+    final live = _open(liveModel);
+    // Se abre con la primera foto para no ocupar memoria en la vista en vivo.
+    late final detail = _open(detailModel);
     final requests = ReceivePort();
     responses.send(requests.sendPort);
     requests.listen((message) {
       final (id, payload) = message as (int, Object);
       try {
         final watch = Stopwatch()..start();
-        final image = payload is CameraFrame
-            ? YoloCodec.encodeFrame(payload)
-            : YoloCodec.encodePhoto(payload as Uint8List);
-        interpreter.getInputTensor(0).data = image.pixels.buffer.asUint8List();
-        interpreter.invoke();
-        final raw = Uint8List.fromList(interpreter.getOutputTensor(0).data);
-        final detections = YoloCodec.decode(raw.buffer.asFloat32List(), image);
+        final List<Detection> detections;
+        final double aspectRatio;
+        if (payload is CameraFrame) {
+          final image = YoloCodec.encodeFrame(payload);
+          detections = YoloCodec.decode(_infer(live, image), image);
+          aspectRatio = image.aspectRatio;
+        } else {
+          final photo = YoloCodec.decodePhoto(payload as Uint8List);
+          final image = YoloCodec.encodePhoto(photo);
+          final large = YoloCodec.encodePhoto(
+            photo,
+            size: YoloCodec.detailSize,
+          );
+          detections = YoloCodec.combine([
+            YoloCodec.candidates(_infer(live, image), image),
+            YoloCodec.candidates(_infer(detail, large), large),
+          ]);
+          aspectRatio = image.aspectRatio;
+        }
         responses.send((
           id,
           DetectionResult(
             detections: detections,
-            aspectRatio: image.aspectRatio,
+            aspectRatio: aspectRatio,
             elapsed: watch.elapsed,
           ),
         ));
@@ -144,5 +157,16 @@ class LiteRtWasteDetector implements WasteDetector {
         responses.send((id, '$error'));
       }
     });
+  }
+
+  static Interpreter _open(Uint8List model) =>
+      Interpreter.fromBuffer(model, options: InterpreterOptions()..threads = 4)
+        ..allocateTensors();
+
+  static Float32List _infer(Interpreter interpreter, LetterboxedImage image) {
+    interpreter.getInputTensor(0).data = image.pixels.buffer.asUint8List();
+    interpreter.invoke();
+    return Uint8List.fromList(interpreter.getOutputTensor(0).data).buffer
+        .asFloat32List();
   }
 }

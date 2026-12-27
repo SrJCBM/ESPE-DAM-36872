@@ -14,6 +14,7 @@ class LetterboxedImage {
     required this.contentWidth,
     required this.contentHeight,
     required this.aspectRatio,
+    this.size = YoloCodec.inputSize,
   });
 
   /// RGB en punto flotante de 0 a 1, ordenado por filas.
@@ -21,11 +22,27 @@ class LetterboxedImage {
   final int contentWidth;
   final int contentHeight;
   final double aspectRatio;
+
+  /// Lado del cuadrado, en píxeles.
+  final int size;
 }
 
 /// Prepara la entrada y lee la salida del modelo YOLO11.
 abstract final class YoloCodec {
+  /// Entrada del modelo de la vista en vivo, que también analiza las fotos.
   static const inputSize = 640;
+
+  /// Entrada del segundo modelo, que solo analiza las fotos.
+  static const detailSize = 960;
+
+  static const _maxDetections = 12;
+
+  /// Cajas que se conservan de cada modelo antes de promediar.
+  ///
+  /// En un montón, las más seguras suelen ser todas de plástico; con un tope
+  /// bajo se perderían las demás categorías.
+  static const _maxCandidates = 60;
+  static const _overlap = 0.5;
   static const _padding = 114 / 255;
 
   /// Orden de las clases con el que se entrenó el modelo.
@@ -40,21 +57,51 @@ abstract final class YoloCodec {
     WasteCategory.otros,
   ];
 
-  static LetterboxedImage encodePhoto(Uint8List bytes) {
+  /// Confianza mínima de cada categoría en la vista en vivo.
+  ///
+  /// Se eligieron con las fotos de validación del modelo, no con las del
+  /// examen. Hay que volver a calcularlas si cambia el modelo.
+  static const thresholds = {
+    WasteCategory.plastico: 0.125,
+    WasteCategory.papel: 0.125,
+    WasteCategory.vidrio: 0.475,
+    WasteCategory.otros: 0.35,
+    WasteCategory.organico: 0.325,
+  };
+
+  /// Promedio mínimo entre los dos modelos que analizan una foto.
+  static const photoThresholds = {
+    WasteCategory.plastico: 0.10,
+    WasteCategory.papel: 0.175,
+    WasteCategory.vidrio: 0.275,
+    WasteCategory.otros: 0.425,
+    WasteCategory.organico: 0.25,
+  };
+
+  /// Por debajo de este puntaje una caja no cuenta para el promedio.
+  static const _minimumScore = 0.05;
+
+  /// Confianza desde la que se muestran las demás cajas de una categoría.
+  static const _visibleScore = 0.35;
+
+  static img.Image decodePhoto(Uint8List bytes) {
     final decoded = img.decodeImage(bytes);
     if (decoded == null) throw const FormatException('Imagen no compatible');
-    final photo = img.bakeOrientation(decoded);
-    final (width, height) = _fit(photo.width, photo.height);
+    return img.bakeOrientation(decoded);
+  }
+
+  static LetterboxedImage encodePhoto(img.Image photo, {int size = inputSize}) {
+    final (width, height) = _fit(photo.width, photo.height, size);
     final resized = img.copyResize(
       photo,
       width: width,
       height: height,
       interpolation: img.Interpolation.linear,
     );
-    final pixels = _canvas();
-    final left = (inputSize - width) ~/ 2, top = (inputSize - height) ~/ 2;
+    final pixels = _canvas(size);
+    final left = (size - width) ~/ 2, top = (size - height) ~/ 2;
     for (final pixel in resized) {
-      final index = ((top + pixel.y) * inputSize + left + pixel.x) * 3;
+      final index = ((top + pixel.y) * size + left + pixel.x) * 3;
       pixels[index] = pixel.rNormalized.toDouble();
       pixels[index + 1] = pixel.gNormalized.toDouble();
       pixels[index + 2] = pixel.bNormalized.toDouble();
@@ -64,6 +111,7 @@ abstract final class YoloCodec {
       contentWidth: width,
       contentHeight: height,
       aspectRatio: photo.width / photo.height,
+      size: size,
     );
   }
 
@@ -72,8 +120,8 @@ abstract final class YoloCodec {
     final turned = frame.rotationDegrees % 180 != 0;
     final uprightWidth = turned ? frame.height : frame.width;
     final uprightHeight = turned ? frame.width : frame.height;
-    final (width, height) = _fit(uprightWidth, uprightHeight);
-    final pixels = _canvas();
+    final (width, height) = _fit(uprightWidth, uprightHeight, inputSize);
+    final pixels = _canvas(inputSize);
     final left = (inputSize - width) ~/ 2, top = (inputSize - height) ~/ 2;
     for (var row = 0; row < height; row++) {
       final v = row * uprightHeight ~/ height;
@@ -103,17 +151,58 @@ abstract final class YoloCodec {
     );
   }
 
-  /// Lee la salida `[1, 4 + clases, candidatos]` y descarta cajas repetidas.
-  static List<Detection> decode(
+  /// Residuos de un cuadro de la cámara, según el modelo de la vista en vivo.
+  static List<Detection> decode(Float32List output, LetterboxedImage image) =>
+      _read(output, image, (category) => thresholds[category]!);
+
+  /// Cajas de un modelo, incluidas las dudosas, para promediarlas después.
+  static List<Detection> candidates(
     Float32List output,
-    LetterboxedImage image, {
-    double threshold = 0.35,
-    double overlap = 0.5,
-    int maxDetections = 12,
+    LetterboxedImage image,
+  ) => _read(output, image, (_) => _minimumScore, limit: _maxCandidates);
+
+  /// Reúne lo que cada modelo encontró en la misma foto.
+  ///
+  /// Acepta una categoría si el promedio de la mejor confianza de cada modelo
+  /// llega al mínimo. De cada una conserva la mejor caja y las que no son
+  /// dudosas.
+  static List<Detection> combine(List<List<Detection>> models) {
+    final kept = <Detection>[];
+    for (final MapEntry(key: category, value: minimum)
+        in photoThresholds.entries) {
+      final found = [
+        for (final model in models)
+          [...model.where((detection) => detection.category == category)]
+            ..sort(_byConfidence),
+      ];
+      final average =
+          found.fold(0.0, (sum, boxes) {
+            return sum + (boxes.isEmpty ? 0 : boxes.first.confidence);
+          }) /
+          models.length;
+      if (average < minimum) continue;
+      final boxes = found.expand((boxes) => boxes).toList()
+        ..sort(_byConfidence);
+      kept.addAll(
+        _withoutRepeated([
+          boxes.first,
+          ...boxes.skip(1).where((box) => box.confidence >= _visibleScore),
+        ]),
+      );
+    }
+    return kept..sort(_byConfidence);
+  }
+
+  /// Lee la salida `[1, 4 + clases, cajas]` y descarta las repetidas.
+  static List<Detection> _read(
+    Float32List output,
+    LetterboxedImage image,
+    double Function(WasteCategory category) minimumFor, {
+    int limit = _maxDetections,
   }) {
     final candidates = output.length ~/ (4 + classes.length);
-    final left = (inputSize - image.contentWidth) / 2;
-    final top = (inputSize - image.contentHeight) / 2;
+    final left = (image.size - image.contentWidth) / 2;
+    final top = (image.size - image.contentHeight) / 2;
     double x(double value) =>
         ((value - left) / image.contentWidth).clamp(0.0, 1.0);
     double y(double value) =>
@@ -130,7 +219,7 @@ abstract final class YoloCodec {
           best = c;
         }
       }
-      if (score < threshold) continue;
+      if (score < minimumFor(classes[best])) continue;
       final centerX = output[i], centerY = output[candidates + i];
       final halfWidth = output[2 * candidates + i] / 2;
       final halfHeight = output[3 * candidates + i] / 2;
@@ -149,30 +238,38 @@ abstract final class YoloCodec {
         ),
       );
     }
-    found.sort((a, b) => b.confidence.compareTo(a.confidence));
+    return _withoutRepeated(found..sort(_byConfidence), limit: limit);
+  }
 
+  /// Quita las cajas que se superponen con otra de mayor confianza.
+  static List<Detection> _withoutRepeated(
+    List<Detection> sorted, {
+    int limit = _maxDetections,
+  }) {
     final kept = <Detection>[];
-    for (final detection in found) {
-      if (kept.length == maxDetections) break;
+    for (final detection in sorted) {
+      if (kept.length == limit) break;
       final repeated = kept.any(
-        (other) => other.box.intersectionOverUnion(detection.box) > overlap,
+        (other) => other.box.intersectionOverUnion(detection.box) > _overlap,
       );
       if (!repeated) kept.add(detection);
     }
     return kept;
   }
 
-  static (int, int) _fit(int width, int height) {
-    final scale = math.min(inputSize / width, inputSize / height);
+  static int _byConfidence(Detection a, Detection b) =>
+      b.confidence.compareTo(a.confidence);
+
+  static (int, int) _fit(int width, int height, int size) {
+    final scale = math.min(size / width, size / height);
     return (
-      (width * scale).round().clamp(1, inputSize),
-      (height * scale).round().clamp(1, inputSize),
+      (width * scale).round().clamp(1, size),
+      (height * scale).round().clamp(1, size),
     );
   }
 
-  static Float32List _canvas() =>
-      Float32List(inputSize * inputSize * 3)
-        ..fillRange(0, inputSize * inputSize * 3, _padding);
+  static Float32List _canvas(int size) =>
+      Float32List(size * size * 3)..fillRange(0, size * size * 3, _padding);
 
   static double _unit(double value) => value.clamp(0, 255) / 255;
 }

@@ -15,7 +15,7 @@ Proyecto final de Aplicaciones Móviles, Universidad de las Fuerzas Armadas ESPE
 | Datos locales | SQLite y SharedPreferences |
 | Direcciones | API REST de Nominatim con Dio |
 | Mapa | OpenStreetMap con flutter_map |
-| Detección | YOLO11s sobre LiteRT |
+| Detección | Dos YOLO11s sobre LiteRT: uno para la vista en vivo y ambos, promediados, para las fotos |
 
 ## Estructura
 
@@ -79,11 +79,12 @@ La firma usa `android/key.properties` y `android/ecoalert-upload.jks`. No se sub
 
 ## Límites
 
-- El modelo confunde materiales y casi no reconoce residuos orgánicos. La persona puede corregir las categorías antes de enviar.
+- El detector acierta más de cerca (F1 por foto de 0,91) que en escenas de calle: 0,80 en 81 fotos de Ecuador y 0,67 en 497 de otros lugares. En la calle todavía omite los restos orgánicos y casi todo el vidrio. La persona puede corregir las categorías antes de enviar.
 - El rol de administrador se asigna con `npm run admin --prefix functions`.
 
 ## Créditos
 
-- Modelo: [BiaEye YOLO11s](https://huggingface.co/raneemsadeh/biaeye-yolo11s), entrenado con el conjunto TACO.
+- Modelo: YOLO11s de [Ultralytics](https://github.com/ultralytics/ultralytics), entrenado por el grupo con las cinco categorías de EcoAlert.
+- Fotografías de entrenamiento, adaptadas a esas categorías: [TACO](http://tacodataset.org) (CC BY 4.0) y su lote enviado por la comunidad (licencia CC), Garbage Classification 3 de Material Identification en Roboflow (CC BY 4.0), [Open Images](https://storage.googleapis.com/openimages/web/index.html) (CC BY 2.0), [Malaysian Trash Annotation](https://doi.org/10.5281/zenodo.17862878) de K. X. Larm y otros (CC BY-NC 4.0, sin uso comercial) y Drinking Waste Classification de Kaggle (CC0). Se sumaron 285 fotos de calles, tomadas de sitios web y sobre todo de prensa de Ecuador; no se distribuyen porque su licencia no está verificada.
 - Mapa y direcciones: colaboradores de OpenStreetMap.
 - Tipografía: Plus Jakarta Sans, licencia OFL.
